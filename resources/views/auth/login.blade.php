@@ -56,6 +56,13 @@
                     </button>
                 </form>
 
+                @if(config('app.registration'))
+                    <div class="mt-4 text-center">
+                        <span class="text-xs text-base-content/70">{{ __('حساب کاربری ندارید؟') }}</span>
+                        <a href="{{ route('register') }}" class="text-xs font-bold text-primary hover:underline mr-1">{{ __('ثبت‌نام کاربر جدید') }}</a>
+                    </div>
+                @endif
+
                 <div class="mt-4 flex items-center justify-between text-xs text-base-content/70 px-1">
                     <a href="{{ route('landing') }}" class="hover:text-primary transition flex items-center gap-1 font-semibold">
                         <span>🌐</span> <span>{{ __('معرفی نرم‌افزار و ۱۶ صنف') }}</span>
