@@ -577,6 +577,7 @@
             <li><a href="{{ route('api-tokens.index') }}">{{ __('کلیدها و توکن‌های API') }}</a></li>
             <li><a href="{{ route('devices.index') }}">{{ __('دستگاه‌ها و صندوق‌های فعال شعب') }}</a></li>
             <li><a href="{{ route('sync-conflicts.index') }}">{{ __('مدیریت شعب و تعارضات آفلاین') }}</a></li>
+            <li><a href="{{ route('mobile.app') }}" class="flex items-center justify-between font-bold text-primary"><span>{{ __('اپلیکیشن موبایل و انبارگردانی') }}</span><span class="badge badge-primary badge-xs">PWA</span></a></li>
             <li><a href="{{ route('pricing') }}" class="flex items-center justify-between"><span>{{ __('تعرفه‌ها و بسته امکانات') }}</span><span class="badge badge-xs badge-outline">پلن‌ها</span></a></li>
             @canany(['access-super-admin-panel', 'activity-logs.index'])
                 <li><a href="{{ route('management.activity-logs.index') }}">{{ __('لاگ فعالیت‌ها و ردپای حسابرسی') }}</a></li>

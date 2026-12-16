@@ -103,6 +103,18 @@ Route::middleware(['auth', 'ensure-feature-enabled:email_verification'])->group(
         Route::post('api/stock-count', [Controllers\Mobile\MobileCompanionController::class, 'recordStockCount'])->name('stock-count');
         Route::post('api/settlement', [Controllers\Mobile\MobileCompanionController::class, 'submitSettlement'])->name('settlement.submit');
     });
+
+    // Phase 2: Mobile Manager & Stocktake PWA (/mobile/pwa)
+    Route::prefix('mobile/pwa')->name('mobile.')->group(function () {
+        Route::get('/', [Controllers\MobileAppController::class, 'index'])
+            ->middleware('check-permission:home')->name('app');
+        Route::get('/dashboard-data', [Controllers\MobileAppController::class, 'dashboardData'])
+            ->middleware('check-permission:home')->name('dashboard-data');
+        Route::get('/barcode/{barcode}', [Controllers\MobileAppController::class, 'barcodeLookup'])
+            ->middleware('check-permission:products.index')->name('barcode');
+        Route::post('/stocktake', [Controllers\MobileAppController::class, 'stocktake'])
+            ->middleware('check-permission:products.edit')->name('stocktake');
+    });
 });
 
 // PWA Shell Assets (manifest and service worker)

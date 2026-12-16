@@ -1,0 +1,21 @@
+{
+  "name": "نپتون ERP | اپلیکیشن همراه مدیر و انبارگردانی",
+  "short_name": "نپتون موبایل",
+  "description": "گزارش زنده فروش، چک‌ها، انبارگردانی سریع با اسکن بارکد دوربین و ثبت آفلاین برای نپتون ERP",
+  "start_url": "/mobile/pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#0b132b",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "/images/neptune-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
