@@ -42,7 +42,20 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 self-start md:self-auto">
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            @php
+                $activeCid = function_exists('getActiveCompany') ? (int) getActiveCompany() : null;
+                $pendingOutbox = $activeCid && \Illuminate\Support\Facades\Schema::hasTable('sync_outbox_entries')
+                    ? \App\Models\SyncOutboxEntry::where('company_id', $activeCid)->whereIn('status', ['pending', 'failed'])->count()
+                    : 0;
+            @endphp
+            <div class="flex items-center gap-1.5 rounded-2xl border border-base-300 bg-base-100/90 px-3 py-1.5 text-xs shadow-xs"
+                 x-data="{ online: navigator.onLine }"
+                 x-init="window.addEventListener('online', () => online = true); window.addEventListener('offline', () => online = false)">
+                <span class="size-2 rounded-full" :class="online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
+                <span class="font-bold" x-text="online ? '{{ $pendingOutbox > 0 ? "در حال همگام‌سازی ({$pendingOutbox})" : 'آنلاین و همگام' }}' : 'آفلاین (صف ارسال)'"></span>
+            </div>
+
             @if($homeVariant === 'platform' || auth()->user()->can('access-super-admin-panel'))
                 <a href="{{ route('management.dashboard') }}" class="btn btn-xs sm:btn-sm btn-ghost border border-base-300 rounded-xl text-xs gap-1.5 hover:border-primary">
                     <span>⚙️</span>

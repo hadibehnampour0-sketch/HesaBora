@@ -832,4 +832,16 @@ class ModularLicensingTest extends TestCase
             ->assertJsonPath('error', 'usage_quota_exceeded')
             ->assertJsonPath('resource', 'products');
     }
+
+    public function test_saas_free_tier_auto_provisions_on_company_onboarding(): void
+    {
+        $newCompany = Company::factory()->create(['name' => 'SaaS Free Shop']);
+        $license = $this->licenseService->provisionFreeTierForCompany($newCompany);
+
+        $this->assertSame('free', $license->edition);
+        $this->assertSame($newCompany->id, $license->company_id);
+        $this->assertSame(50, $this->licenseService->getMonthlyInvoiceLimit($newCompany->id));
+        $this->assertSame(100, $this->licenseService->getProductLimit($newCompany->id));
+        $this->assertTrue($this->licenseService->isModuleLicensed(LicenseService::MODULE_TAX_MOADIAN, $newCompany->id));
+    }
 }

@@ -744,6 +744,46 @@ class LicenseService
         ]);
     }
 
+    /**
+     * Auto-provisions the SaaS Free tier license for a newly onboarded company.
+     */
+    public function provisionFreeTierForCompany(Company $company): License
+    {
+        $existing = License::where('company_id', $company->id)->where('is_active', true)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $freePlan = $this->getAllPlans()['free'];
+
+        $license = License::create([
+            'license_key' => 'FREE-SAAS-'.$company->id.'-'.strtoupper(Str::random(10)),
+            'license_hash' => hash('sha256', 'free-'.$company->id.'-'.Str::uuid()),
+            'edition' => 'free',
+            'customer_name' => $company->name,
+            'hardware_fingerprint' => null,
+            'max_companies' => $freePlan['max_companies'],
+            'max_users' => $freePlan['max_users'],
+            'max_devices' => 1,
+            'modules' => $freePlan['modules'],
+            'issued_at' => now(),
+            'expires_at' => null,
+            'grace_period_days' => 14,
+            'is_active' => true,
+            'signature' => 'saas-free-tier',
+            'company_id' => $company->id,
+            'metadata' => [
+                'provisioned' => 'saas_auto_free',
+                'max_monthly_invoices' => $freePlan['max_monthly_invoices'],
+                'max_products' => $freePlan['max_products'],
+            ],
+        ]);
+
+        Cache::forget(self::CACHE_KEY."_{$company->id}");
+
+        return $license;
+    }
+
     public function isModuleLicensed(string $moduleKey, ?int $companyId = null): bool
     {
         $license = $this->getActiveLicense($companyId);

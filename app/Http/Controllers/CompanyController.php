@@ -130,6 +130,7 @@ class CompanyController extends Controller
 
         try {
             $company = $this->createCompany($request->user(), $data);
+            app(\App\Services\LicenseService::class)->provisionFreeTierForCompany($company);
             Cookie::queue('active-company-id', $company->id, 362 * 24 * 60);
 
             return redirect()->route('home')->with('success', __('Company created successfully.'));
