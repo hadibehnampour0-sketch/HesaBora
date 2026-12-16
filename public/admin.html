@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>پنل مدیریت وب‌سایت، تعرفه‌ها، کوپن‌ها و لایسنس نپتون | Neptune Portal Admin</title>
     <link rel="icon" type="image/svg+xml" href="/images/neptune-logo.svg">
-    <link rel="stylesheet" href="/assets/app-k-XILFBr.css" />
+    <link rel="stylesheet" href="/assets/app-BkzRtUfY.css" />
     <script type="module" src="/assets/app-poG9tdS_.js"></script>
     <style>
         body { font-family: Vazirmatn, system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, sans-serif !important; }
@@ -42,14 +43,9 @@
 
                 <form @submit.prevent="login()" class="space-y-4 text-right">
                     <div class="form-control">
-                        <label class="label text-xs font-bold text-slate-300">نام کاربری ادمین:</label>
-                        <input type="text" x-model="loginForm.username" required placeholder="admin"
-                               class="input input-bordered bg-slate-900/80 border-slate-700 text-white text-xs rounded-xl focus:border-sky-500">
-                    </div>
-
-                    <div class="form-control">
-                        <label class="label text-xs font-bold text-slate-300">کلمه عبور امنیتی:</label>
-                        <input type="password" x-model="loginForm.password" required placeholder="••••••••"
+                        <label class="label text-xs font-bold text-slate-300">توکن امنیتی مدیریت سرور (Admin Token):</label>
+                        <input type="password" x-model="loginForm.password" required placeholder="NEPTUNE_ADMIN_TOKEN"
+                               autocomplete="current-password"
                                class="input input-bordered bg-slate-900/80 border-slate-700 text-white text-xs rounded-xl focus:border-sky-500">
                     </div>
 
@@ -897,6 +893,7 @@
             return {
                 isLoggedIn: false,
                 loginError: '',
+                adminToken: '',
                 loginForm: { username: '', password: '' },
                 activeTab: 'dashboard',
                 syncing: false,
@@ -989,7 +986,9 @@
                 },
 
                 async initApp() {
-                    if (localStorage.getItem('neptune_admin_auth') === 'true') {
+                    const existingToken = sessionStorage.getItem('neptune_admin_token');
+                    if (existingToken) {
+                        this.adminToken = existingToken;
                         this.isLoggedIn = true;
                     }
                     // 1. Fetch live server config from cloud FIRST with cache-busting
@@ -1057,18 +1056,39 @@
                     }
                 },
 
-                login() {
-                    if (this.loginForm.username === 'admin' && (this.loginForm.password === 'neptune2026' || this.loginForm.password === 'admin')) {
-                        this.isLoggedIn = true;
-                        localStorage.setItem('neptune_admin_auth', 'true');
-                        this.loginError = '';
-                    } else {
-                        this.loginError = 'نام کاربری یا کلمه عبور نادرست است.';
+                async login() {
+                    const token = (this.loginForm.password || '').trim();
+                    if (!token) {
+                        this.loginError = 'لطفاً توکن امنیتی مدیریت را وارد کنید.';
+                        return;
+                    }
+                    try {
+                        const res = await fetch('/api/admin-auth', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': 'Bearer ' + token
+                            },
+                            body: JSON.stringify({ token })
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.success) {
+                            this.adminToken = token;
+                            this.isLoggedIn = true;
+                            sessionStorage.setItem('neptune_admin_token', token);
+                            this.loginError = '';
+                        } else {
+                            this.loginError = data.message || 'توکن امنیتی نادرست است.';
+                        }
+                    } catch (e) {
+                        this.loginError = 'خطا در ارتباط با سرور احراز هویت.';
                     }
                 },
 
                 logout() {
                     this.isLoggedIn = false;
+                    this.adminToken = '';
+                    sessionStorage.removeItem('neptune_admin_token');
                     localStorage.removeItem('neptune_admin_auth');
                 },
 
@@ -1236,9 +1256,13 @@
                         this.siteContent.version = this.siteSettings.version;
                         this.siteContent.downloadUrl = this.siteSettings.downloadUrl;
 
+                        const token = this.adminToken || sessionStorage.getItem('neptune_admin_token') || '';
                         const res = await fetch('/api/settings', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': 'Bearer ' + token
+                            },
                             body: JSON.stringify({
                                 site: this.siteContent,
                                 plans: this.plans,
@@ -1247,6 +1271,10 @@
                             })
                         });
                         const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            if (res.status === 401) this.logout();
+                            throw new Error(data.message || 'خطا در احراز هویت یا ذخیره تنظیمات');
+                        }
                         this.syncMessage = '✓ تغییرات با موفقیت در فضای ابری ذخیره شد و در تمامی صفحات وب‌سایت فعال گردید.';
                         setTimeout(() => this.syncMessage = '', 5000);
                         return data;
@@ -1294,43 +1322,26 @@
                     }
                     this.isGenerating = true;
                     try {
+                        const token = this.adminToken || sessionStorage.getItem('neptune_admin_token') || '';
                         const res = await fetch('/api/admin-license', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': 'Bearer ' + token
+                            },
                             body: JSON.stringify(this.licenseGen)
                         });
                         const data = await res.json();
-                        if (data && data.license_key) {
+                        if (res.ok && data && data.license_key) {
                             this.generatedKey = data.license_key;
                             this.stats.licensesIssued++;
                             localStorage.setItem('neptune_stats', JSON.stringify(this.stats));
                         } else {
-                            throw new Error('خطا در صدور لایسنس از سرور');
+                            if (res.status === 401) this.logout();
+                            throw new Error((data && data.message) || 'خطا در صدور لایسنس از سرور');
                         }
                     } catch (e) {
-                        console.warn('Fallback to client token generator:', e);
-                        const payload = {
-                            v: 2,
-                            kid: 'neptune-root-2026',
-                            lic_id: 'offline-' + Math.random().toString(36).substring(2, 10),
-                            org: this.licenseGen.customer_name,
-                            tier: this.licenseGen.plan,
-                            fingerprint: this.licenseGen.fingerprint || '*',
-                            limits: {
-                                companies: parseInt(this.licenseGen.companies) || 1,
-                                users: parseInt(this.licenseGen.users) || 3,
-                                devices: parseInt(this.licenseGen.users) || 3
-                            },
-                            issued_at: Math.floor(Date.now() / 1000),
-                            expires_at: this.licenseGen.duration === 'lifetime' ? null : Math.floor(Date.now() / 1000) + (parseInt(this.licenseGen.duration) * 86400)
-                        };
-                        const jsonStr = JSON.stringify(payload);
-                        const b64 = btoa(unescape(encodeURIComponent(jsonStr))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                        const dummySig = Array.from(crypto.getRandomValues(new Uint8Array(64)))
-                            .map(b => b.toString(16).padStart(2, '0')).join('');
-                        this.generatedKey = 'NEPTUNE-LIC-v2.' + b64 + '.' + dummySig;
-                        this.stats.licensesIssued++;
-                        localStorage.setItem('neptune_stats', JSON.stringify(this.stats));
+                        alert(e.message || 'خطا در صدور لایسنس از سرور');
                     } finally {
                         this.isGenerating = false;
                     }

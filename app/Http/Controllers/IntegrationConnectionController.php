@@ -39,6 +39,7 @@ class IntegrationConnectionController extends Controller
             'default_warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where('company_id', getActiveCompany())],
             'default_customer_group_id' => ['nullable', 'integer', Rule::exists('customer_groups', 'id')->where('company_id', getActiveCompany())],
             'price_tolerance_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'online_safety_buffer' => ['nullable', 'numeric', 'min:0', 'max:999999'],
         ];
 
         if ($sourceSystem === 'digikala') {
@@ -76,6 +77,7 @@ class IntegrationConnectionController extends Controller
             'default_warehouse_id' => $validated['default_warehouse_id'] ?? null,
             'default_customer_group_id' => $validated['default_customer_group_id'] ?? null,
             'price_tolerance_percent' => $validated['price_tolerance_percent'] ?? 2.00,
+            'online_safety_buffer' => $validated['online_safety_buffer'] ?? 0,
             'created_by' => $request->user()->id,
         ]);
 
@@ -88,6 +90,7 @@ class IntegrationConnectionController extends Controller
             'default_warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where('company_id', getActiveCompany())],
             'default_customer_group_id' => ['nullable', 'integer', Rule::exists('customer_groups', 'id')->where('company_id', getActiveCompany())],
             'price_tolerance_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'online_safety_buffer' => ['nullable', 'numeric', 'min:0', 'max:999999'],
         ]);
 
         $connection->update($validated + ['is_active' => $request->boolean('is_active')]);

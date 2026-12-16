@@ -70,7 +70,7 @@ class MarketIntelligenceTest extends TestCase
     {
         $this->grant('home', 'documents.show', 'invoices.index', 'products.index');
 
-        $this->get('/')
+        $this->get('/home')
             ->assertOk()
             ->assertSee('مظنه زنده بازار و قیمت‌های روز', false)
             ->assertSee('دلار آمریکا', false);

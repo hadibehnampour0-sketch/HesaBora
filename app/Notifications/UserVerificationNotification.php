@@ -17,14 +17,20 @@ class UserVerificationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $verificationUrl = $this->verificationUrl($notifiable);
+        $actionText = __('تأیید و فعال‌سازی حساب کاربری');
+        $expires = config('app.verification_expire', 30);
+
         return (new MailMessage)
-            ->subject(__('Verify Your Account'))
-            ->action(__('Verify Your Account'), $this->verificationUrl($notifiable))
+            ->subject("کد تأیید ۶ رقمی نپتون: {$this->otp} (فعال‌سازی حساب کاربری)")
+            ->action($actionText, $verificationUrl)
             ->view('auth.verify-account', [
                 'appName' => __(config('app.name')),
                 'appUrl' => config('app.url'),
+                'actionUrl' => $verificationUrl,
+                'actionText' => $actionText,
                 'otp' => $this->otp,
-                'expiresInMinutes' => config('app.verification_expire', 1),
+                'expiresInMinutes' => $expires,
             ]);
     }
 
@@ -32,7 +38,7 @@ class UserVerificationNotification extends Notification
     {
         return URL::temporarySignedRoute(
             'verification.verify',
-            now()->addMinutes(config('app.verification_expire', 1)),
+            now()->addMinutes(config('app.verification_expire', 30)),
             [
                 'id' => $notifiable->getKey(),
                 'hash' => sha1($notifiable->getEmailForVerification()),

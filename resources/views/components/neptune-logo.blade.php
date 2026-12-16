@@ -49,7 +49,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <span class="text-xl font-black tracking-tight text-base-content">نپتون</span>
-                <span class="badge badge-info badge-xs py-0.5 px-2 font-mono text-[10px] font-bold text-white bg-sky-500 border-none">ERP v2.5</span>
+                <span class="badge badge-info badge-xs py-0.5 px-2 font-mono text-[10px] font-bold text-white bg-sky-500 border-none">ERP v2.6.0</span>
             </div>
             <span class="text-[11px] text-base-content/60 block font-medium">
                 {{ $subtext ?? 'اقیانوس آرام حسابداری و مدیریت مالی کسب‌وکار' }}

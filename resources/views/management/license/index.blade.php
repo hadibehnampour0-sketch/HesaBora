@@ -298,7 +298,7 @@
                         </div>
 
                         <div class="pt-4 border-t border-base-200">
-                            <a href="tel:02188884422" class="btn {{ $plan['popular'] ? 'btn-primary' : 'btn-outline' }} btn-sm w-full rounded-xl font-bold">
+                            <a href="tel:02188884422" class="btn {{ $plan['popular'] ? 'btn-error text-white' : 'btn-outline' }} btn-sm w-full rounded-xl font-bold">
                                 <span>{{ __('سفارش و تمدید اشتراک') }}</span>
                             </a>
                         </div>
@@ -310,7 +310,7 @@
             <div class="mt-8 pt-6 border-t border-base-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-base-content/70 max-w-4xl mx-auto">
                 <div class="flex items-center gap-2">
                     <span class="text-lg">📞</span>
-                    <span>{{ __('واحد فروش و امور نمایندگان نپتون:') }} <strong class="text-base-content font-mono font-bold">۰۲۱-۸۸۸۸۴۴۲۲</strong></span>
+                    <span>{{ __('واحد فروش و امور نمایندگان نپتون:') }} <strong class="text-red-600 font-mono font-bold">۰۲۱-۸۸۸۸۴۴۲۲</strong></span>
                 </div>
                 <div>
                     <span>{{ __('پشتیبانی آنلاین تلگرام و بله:') }} <strong class="text-primary font-mono">@NeptuneERP_Sales</strong></span>

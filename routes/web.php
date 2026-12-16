@@ -36,6 +36,14 @@ Route::post('/integrations/digikala/webhook/{token}', [Controllers\IntegrationWe
     ->middleware('throttle:60,1')->name('integrations.digikala.webhook');
 
 // Public Landing, Pricing, Product Capabilities & Online License Ordering Portal
+Route::get('/', function (\Illuminate\Http\Request $request) {
+    if (auth()->check()) {
+        return redirect()->route('home');
+    }
+
+    return app(Controllers\LicenseController::class)->landing();
+})->name('root');
+
 Route::get('/landing', [Controllers\LicenseController::class, 'landing'])->name('landing');
 Route::get('/pricing', [Controllers\LicenseController::class, 'publicPricing'])->name('pricing');
 Route::get('/brochure', [Controllers\LicenseController::class, 'brochure'])->name('brochure');
@@ -173,7 +181,8 @@ Route::group(['middleware' => ['auth', 'check-permission', 'ensure-feature-enabl
     Route::get('updates', [Controllers\UpdateController::class, 'index'])->name('updates.index');
     Route::post('updates/check', [Controllers\UpdateController::class, 'check'])->name('updates.check');
     Route::post('updates/apply', [Controllers\UpdateController::class, 'apply'])->name('updates.apply');
-    Route::get('/', [Controllers\HomeController::class, 'index'])->name('home');
+    Route::get('/home', [Controllers\HomeController::class, 'index'])->name('home');
+    Route::get('/dashboard', [Controllers\HomeController::class, 'index'])->name('dashboard');
     Route::get('/home/today', [Controllers\HomeController::class, 'today'])->name('home.today');
     // Phase U: guided "Collect money" / "Pay suppliers" (submits to the existing invoices.payments.store).
     Route::get('/quick-payment/{direction}', [Controllers\QuickPaymentController::class, 'create'])->where('direction', 'receive|pay')->name('quick-payment.create');
@@ -376,6 +385,7 @@ Route::group(['middleware' => ['auth', 'check-permission', 'ensure-feature-enabl
             Route::get('/', [Controllers\CompetitorMigrationController::class, 'index'])->name('index');
             Route::post('preview', [Controllers\CompetitorMigrationController::class, 'preview'])->name('preview');
             Route::post('execute', [Controllers\CompetitorMigrationController::class, 'execute'])->name('execute');
+            Route::get('samples/{file}', [Controllers\CompetitorMigrationController::class, 'sampleDatabase'])->name('samples.download');
         });
 
         // Phase 17 (Retail Multi-POS LAN & Hardware Suite).

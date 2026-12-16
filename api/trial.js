@@ -1,12 +1,5 @@
 const crypto = require('crypto');
-
-// Ed25519 root signing key (matches Neptune root public key b79f7b64c4e0f5a6f5e1ad74c2a6d1ee34a03d595472825cada05b46b4002e11)
-const SEED_HEX = 'ea8fd18b6b0d8ffa8278dd934399f09379a5da4f763f2af53ee6f1cc73d2e3a1';
-const PKCS8_DER = Buffer.concat([
-  Buffer.from('302e020100300506032b657004220420', 'hex'),
-  Buffer.from(SEED_HEX, 'hex')
-]);
-const ROOT_PRIV_KEY = crypto.createPrivateKey({ key: PKCS8_DER, format: 'der', type: 'pkcs8' });
+const { getSigningKey } = require('./_auth');
 
 function ksortRecursive(obj) {
   if (Array.isArray(obj)) {
@@ -37,6 +30,14 @@ module.exports = async (req, res) => {
     return res.status(405).json({ success: false, message: 'Method Not Allowed' });
   }
 
+  const signingKey = getSigningKey();
+  if (!signingKey) {
+    return res.status(503).json({
+      success: false,
+      message: 'سرویس صدور خودکار لایسنس آزمایشی در حال حاضر پیکربندی نشده است.'
+    });
+  }
+
   const body = req.body || {};
   const customerName = body.customer_name || 'کاربر آزمایشی نپتون';
   const phone = body.phone || '۰۹۱۲۰۰۰۰۰۰۰';
@@ -47,7 +48,7 @@ module.exports = async (req, res) => {
 
   const payload = {
     v: 2,
-    kid: 'neptune-root-2026',
+    kid: process.env.NEPTUNE_LICENSE_KID || 'neptune-prod-2026',
     lic_id: crypto.randomUUID(),
     org: `${customerName} (${phone}) - ${businessType}`,
     tier: 'trial',
@@ -70,8 +71,8 @@ module.exports = async (req, res) => {
   const canonicalJson = JSON.stringify(sortedPayload);
   const payloadBase64 = Buffer.from(canonicalJson, 'utf8').toString('base64url');
 
-  // Sign using real root Ed25519 key
-  const signature = crypto.sign(null, Buffer.from(canonicalJson, 'utf8'), ROOT_PRIV_KEY);
+  // Sign using server-configured Ed25519 key
+  const signature = crypto.sign(null, Buffer.from(canonicalJson, 'utf8'), signingKey);
   const sigBase64 = signature.toString('base64url');
 
   const licenseKey = `NEPTUNE-LIC-v2.${payloadBase64}.${sigBase64}`;

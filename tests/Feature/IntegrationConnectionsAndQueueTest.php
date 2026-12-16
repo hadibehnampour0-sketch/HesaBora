@@ -300,4 +300,37 @@ class IntegrationConnectionsAndQueueTest extends TestCase
 
         $this->assertNull(app(ExternalReferenceService::class)->resolve('woocommerce', '501', 'product'));
     }
+
+    public function test_online_safety_buffer_prevents_overselling_during_inventory_push(): void
+    {
+        Http::fake(['https://myshop.test/wp-json/wc/v3/products/*' => Http::response(['id' => 901], 200)]);
+
+        $warehouse = Warehouse::create(['company_id' => $this->companyId, 'name' => 'Main']);
+        $product = $this->createProduct(['code' => 'BUF-1']);
+        \App\Models\WarehouseProductStock::create([
+            'company_id' => $this->companyId,
+            'warehouse_id' => $warehouse->id,
+            'product_id' => $product->id,
+            'quantity' => 5,
+        ]);
+
+        $connection = IntegrationConnection::create([
+            'source_system' => 'woocommerce',
+            'name' => 'Buffered Shop',
+            'online_safety_buffer' => 2,
+            'credentials' => ['site_url' => 'https://myshop.test', 'consumer_key' => 'ck', 'consumer_secret' => 'cs', 'webhook_secret' => 'wh'],
+        ]);
+
+        app(ExternalReferenceService::class)->link('woocommerce', '901', 'product', $product->id);
+
+        $result = app(IntegrationInventoryPushService::class)->pushAll($connection);
+        $this->assertSame(1, $result['pushed']);
+
+        Http::assertSent(fn ($request) => (int) ($request->data()['stock_quantity'] ?? -1) === 3);
+
+        // When stock drops below safety buffer (1 < 2), outbound stock must clamp to 0
+        \App\Models\WarehouseProductStock::where('product_id', $product->id)->update(['quantity' => 1]);
+        app(IntegrationInventoryPushService::class)->pushAll($connection);
+        Http::assertSent(fn ($request) => (int) ($request->data()['stock_quantity'] ?? -1) === 0);
+    }
 }

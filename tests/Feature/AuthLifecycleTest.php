@@ -622,10 +622,9 @@ class AuthLifecycleTest extends TestCase
             ->assertSee('name="password"', false)
             ->assertSee('type="password"', false)
             ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('name="remember"', false)
             ->assertSee(__('Login'))
-            ->assertDontSee('name="email"', false)
-            ->assertDontSee('name="remember"', false)
-            ->assertDontSee(__('Remember Me'));
+            ->assertDontSee('name="email"', false);
     }
 
     public function test_user_can_be_remembered_after_login(): void

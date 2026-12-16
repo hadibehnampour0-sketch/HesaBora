@@ -66,7 +66,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 <span>تست ۱ کلیکه</span>
                             </button>
-                            <a href="/sample-databases/01_holoo_backup_digital_store.json" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
+                            <a href="/migration/samples/01_holoo_backup_digital_store.json" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 <span>دانلود</span>
                             </a>
@@ -91,7 +91,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 <span>تست ۱ کلیکه</span>
                             </button>
-                            <a href="/sample-databases/02_sepidar_distribution_company.json" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
+                            <a href="/migration/samples/02_sepidar_distribution_company.json" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 <span>دانلود</span>
                             </a>
@@ -116,7 +116,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 <span>تست ۱ کلیکه</span>
                             </button>
-                            <a href="/sample-databases/03_legacy_autodb_sanat_yadak.sql" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
+                            <a href="/migration/samples/03_legacy_autodb_sanat_yadak.sql" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 <span>دانلود</span>
                             </a>
@@ -141,7 +141,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 <span>تست ۱ کلیکه</span>
                             </button>
-                            <a href="/sample-databases/04_traditional_store_excel.csv" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
+                            <a href="/migration/samples/04_traditional_store_excel.csv" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 <span>دانلود</span>
                             </a>
@@ -166,7 +166,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 <span>تست پالایش هوش مصنوعی</span>
                             </button>
-                            <a href="/sample-databases/05_messy_legacy_stress_test.json" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
+                            <a href="/migration/samples/05_messy_legacy_stress_test.json" download class="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1" title="دانلود فایل">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 <span>دانلود</span>
                             </a>
@@ -311,7 +311,7 @@
                 indicator.innerText = `در حال دریافت دیتابیس «${sampleName}»...`;
             }
 
-            fetch(`/sample-databases/${fileName}`)
+            fetch(`/migration/samples/${fileName}`)
                 .then(response => {
                     if (!response.ok) {
                         throw new Error('خطا در دریافت فایل نمونه');

@@ -70,10 +70,14 @@ abstract class TestCase extends BaseTestCase
         }
 
         if (! str_ends_with($databaseName, '_test')) {
+            $cacheHint = app()->configurationIsCached()
+                ? ' Note: Laravel config is currently cached (bootstrap/cache/config.php), which overrides phpunit.xml <env> settings — run `php artisan config:clear` first.'
+                : '';
             throw new RuntimeException(sprintf(
-                "CRITICAL SAFETY VIOLATION: Test suite attempted to run destructive database operations against database '%s' on connection '%s'. Destructive test execution is strictly restricted to databases ending with '_test' (e.g., 'dakhl_test') or in-memory SQLite to protect development data.",
+                "CRITICAL SAFETY VIOLATION: Test suite attempted to run destructive database operations against database '%s' on connection '%s'. Destructive test execution is strictly restricted to databases ending with '_test' (e.g., 'dakhl_test') or in-memory SQLite to protect development data.%s",
                 $databaseName,
-                $defaultConnection
+                $defaultConnection,
+                $cacheHint
             ));
         }
     }

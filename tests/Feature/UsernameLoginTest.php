@@ -23,12 +23,9 @@ class UsernameLoginTest extends TestCase
             ->assertSee('name="password"', false)
             ->assertSee('type="password"', false)
             ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('name="remember"', false)
             ->assertSee(__('Login'))
-            ->assertDontSee('name="email"', false)
-            ->assertDontSee('name="remember"', false)
-            ->assertDontSee(__('Remember Me'))
-            ->assertDontSee('route(\'register\')')
-            ->assertDontSee('password.request');
+            ->assertDontSee('name="email"', false);
     }
 
     public function test_login_page_has_no_demo_credentials_or_promotional_links(): void

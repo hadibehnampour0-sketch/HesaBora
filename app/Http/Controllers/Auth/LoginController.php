@@ -82,7 +82,7 @@ class LoginController extends Controller
             return redirect()->route('registered-user.company.create');
         }
 
-        return redirect()->intended('/');
+        return redirect()->intended(route('home'));
     }
 
     public function logout(Request $request)

@@ -82,7 +82,9 @@ class IntegrationInventoryPushService
 
     private function pushMapping(IntegrationConnection $connection, int $productId, string $externalId): void
     {
-        $quantity = (float) WarehouseProductStock::where('product_id', $productId)->sum('quantity');
+        $rawQuantity = (float) WarehouseProductStock::where('product_id', $productId)->sum('quantity');
+        $safetyBuffer = max(0.0, (float) ($connection->online_safety_buffer ?? 0));
+        $quantity = max(0.0, $rawQuantity - $safetyBuffer);
         $this->adapterFor($connection)->pushInventory($externalId, $quantity);
     }
 

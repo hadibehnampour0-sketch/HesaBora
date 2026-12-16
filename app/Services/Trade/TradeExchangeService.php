@@ -3,6 +3,7 @@
 namespace App\Services\Trade;
 
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\Subject;
 use App\Models\TradeExchange;
 use App\Models\TradeExchangeItem;
@@ -73,6 +74,16 @@ class TradeExchangeService
             throw new InvalidArgumentException('تعداد جابجایی کالا باید بزرگتر از صفر باشد.');
         }
 
+        if ($productId !== null) {
+            $ownsProduct = Product::withoutGlobalScopes()
+                ->where('id', $productId)
+                ->where('company_id', $exchange->company_id)
+                ->exists();
+            if (! $ownsProduct) {
+                throw new InvalidArgumentException('کالای انتخاب‌شده متعلق به این شرکت نیست.');
+            }
+        }
+
         return TradeExchangeItem::create([
             'trade_exchange_id' => $exchange->id,
             'direction' => $direction,
@@ -141,11 +152,15 @@ class TradeExchangeService
                 }
 
                 if ($settlementType === 'cash') {
-                    $counterpartSubjectId = (int) (config('amir.cash') ?? config('amir.cash_book') ?? $customerSubjectId);
+                    $counterpartSubjectId = (int) (config('amir.cash') ?? config('amir.cash_book') ?? 0);
                 } else {
                     $counterpartSubjectId = $netValuation > 0
-                        ? (int) (config('amir.income') ?? config('amir.sales_revenue') ?? $customerSubjectId)
-                        : (int) (config('amir.sundry_cost') ?? config('amir.cost') ?? $customerSubjectId);
+                        ? (int) (config('amir.income') ?? config('amir.sales_revenue') ?? 0)
+                        : (int) (config('amir.sundry_cost') ?? config('amir.cost') ?? 0);
+                }
+
+                if ($counterpartSubjectId <= 0 || $counterpartSubjectId === $customerSubjectId) {
+                    throw new \DomainException(__('حساب مقابل معتبر برای ثبت سند تسویه تهاتر در تنظیمات شرکت تعریف نشده است.'));
                 }
 
                 $amount = abs($netValuation);

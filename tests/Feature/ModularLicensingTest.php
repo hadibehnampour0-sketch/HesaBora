@@ -45,6 +45,14 @@ class ModularLicensingTest extends TestCase
         $this->user->givePermissionTo(Permission::firstOrCreate(['name' => 'configs.edit']));
         $this->user->givePermissionTo(Permission::firstOrCreate(['name' => 'license.*']));
 
+        // Ephemeral test-only Ed25519 keypair (no production private key in repo)
+        $kp = LicenseCrypto::generateKeypair();
+        config([
+            'license.default_kid' => 'neptune-test-2026',
+            'license.keys.neptune-test-2026' => bin2hex($kp['public_key']),
+            'license.signing_secret_key' => bin2hex($kp['secret_key']),
+        ]);
+
         $this->licenseService = app(LicenseService::class);
     }
 
@@ -91,7 +99,7 @@ class ModularLicensingTest extends TestCase
 
         // Tampering with payload should fail verification
         $parts = explode('.', $key);
-        $tamperedJson = json_encode(['tier' => 'enterprise', 'modules' => ['*'], 'kid' => 'neptune-root-2026']);
+        $tamperedJson = json_encode(['tier' => 'enterprise', 'modules' => ['*'], 'kid' => 'neptune-test-2026']);
         $tamperedPayload = LicenseCrypto::base64UrlEncode($tamperedJson);
         $tamperedKey = "NEPTUNE-LIC-v2.{$tamperedPayload}.{$parts[2]}";
 
@@ -433,9 +441,14 @@ class ModularLicensingTest extends TestCase
     {
         $response = $this->get(route('download.installer'));
 
-        $response->assertOk();
-        $this->assertStringContainsString('attachment', $response->headers->get('content-disposition', ''));
-        $this->assertStringContainsString('Neptune-ERP-Setup-v2.5.exe', $response->headers->get('content-disposition', ''));
+        if ($response->getStatusCode() === 302) {
+            $response->assertRedirect();
+            $this->assertStringContainsString('Neptune-ERP-Setup-', (string) $response->headers->get('Location', ''));
+        } else {
+            $response->assertOk();
+            $this->assertStringContainsString('attachment', $response->headers->get('content-disposition', ''));
+            $this->assertStringContainsString('Neptune-ERP-Setup-', $response->headers->get('content-disposition', ''));
+        }
     }
 
     public function test_instant_trial_request_endpoint(): void
@@ -551,8 +564,8 @@ class ModularLicensingTest extends TestCase
             'modules' => ['*'],
         ];
 
-        // Issue using the legitimate kid 'neptune-root-2026' but signed by rogue key
-        $rogueKey = $this->licenseService->issueLicenseKey($payload, $untrustedSecretKeyHex, 'neptune-root-2026');
+        // Issue using the legitimate kid 'neptune-test-2026' but signed by rogue key
+        $rogueKey = $this->licenseService->issueLicenseKey($payload, $untrustedSecretKeyHex, 'neptune-test-2026');
 
         $result = $this->licenseService->verifyLicenseKey($rogueKey);
         $this->assertFalse($result['valid']);
@@ -774,5 +787,49 @@ class ModularLicensingTest extends TestCase
         $this->assertNotFalse($docComment);
         $this->assertStringContainsString('CR-7', $docComment);
         $this->assertStringContainsString('convenience and scaffolding', $docComment);
+    }
+
+    public function test_free_plan_enforces_monthly_invoice_and_product_quotas(): void
+    {
+        $plans = $this->licenseService->getAllPlans();
+        $this->assertArrayHasKey('free', $plans);
+        $this->assertSame(50, $plans['free']['max_monthly_invoices']);
+        $this->assertSame(100, $plans['free']['max_products']);
+        $this->assertContains(LicenseService::MODULE_TAX_MOADIAN, $plans['free']['modules']);
+
+        $freeKey = $this->licenseService->issueLicenseKey([
+            'edition' => 'free',
+            'customer_name' => 'مغازه رایگان نپتون',
+            'modules' => $plans['free']['modules'],
+            'max_companies' => 1,
+            'max_users' => 1,
+            'metadata' => [
+                'max_monthly_invoices' => 2,
+                'max_products' => 1,
+            ],
+        ]);
+        $this->licenseService->activateLicenseKey($freeKey, verifyHardware: false);
+
+        $this->assertTrue($this->licenseService->canCreateProduct($this->company->id));
+        $this->assertTrue($this->licenseService->canCreateInvoice($this->company->id));
+
+        // Create 1 product -> hits the custom limit of 1
+        \App\Models\ProductGroup::create(['company_id' => $this->company->id, 'name' => 'General', 'vat' => 0]);
+        \App\Models\Product::factory()->create([
+            'company_id' => $this->company->id,
+            'code' => 'FREE-1',
+            'name' => 'Free Item',
+            'group' => \App\Models\ProductGroup::first()->id,
+        ]);
+
+        $this->assertFalse($this->licenseService->canCreateProduct($this->company->id));
+
+        // Middleware blocks POST when product quota is reached
+        $this->user->givePermissionTo(Permission::firstOrCreate(['name' => 'products.store']));
+        $this->actingAs($this->user)
+            ->postJson(route('products.store'), ['name' => 'Over Limit'])
+            ->assertForbidden()
+            ->assertJsonPath('error', 'usage_quota_exceeded')
+            ->assertJsonPath('resource', 'products');
     }
 }

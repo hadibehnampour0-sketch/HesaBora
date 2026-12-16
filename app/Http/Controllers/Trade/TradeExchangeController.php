@@ -58,8 +58,10 @@ class TradeExchangeController extends Controller
 
     public function store(Request $request)
     {
+        $companyId = (int) getActiveCompany();
+
         $request->validate([
-            'customer_id' => 'required|exists:customers,id',
+            'customer_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', $companyId)],
             'title' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
             'items' => 'nullable|array',
@@ -68,10 +70,8 @@ class TradeExchangeController extends Controller
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'nullable|numeric|min:0',
             'items.*.unit' => 'nullable|string|max:32',
-            'items.*.product_id' => 'nullable|integer',
+            'items.*.product_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('products', 'id')->where('company_id', $companyId)],
         ]);
-
-        $companyId = (int) getActiveCompany();
 
         $exchange = $this->tradeService->createExchange(
             companyId: $companyId,
@@ -94,10 +94,12 @@ class TradeExchangeController extends Controller
 
     public function show(TradeExchange $trade)
     {
+        $companyId = (int) getActiveCompany();
+        abort_unless((int) $trade->company_id === $companyId, 403);
+
         $trade->load(['customer', 'items.product', 'creator']);
         $summary = $trade->calculateValuationSummary();
 
-        $companyId = (int) getActiveCompany();
         $products = Product::where('company_id', $companyId)->orderBy('name')->take(200)->get();
 
         return view('trade.show', [
@@ -109,13 +111,16 @@ class TradeExchangeController extends Controller
 
     public function addItem(Request $request, TradeExchange $trade)
     {
+        $companyId = (int) getActiveCompany();
+        abort_unless((int) $trade->company_id === $companyId, 403);
+
         $request->validate([
             'direction' => 'required|in:out,in',
             'item_name' => 'required|string|max:255',
             'quantity' => 'required|numeric|min:0.01',
             'unit_price' => 'nullable|numeric|min:0',
             'unit' => 'nullable|string|max:32',
-            'product_id' => 'nullable|integer',
+            'product_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('products', 'id')->where('company_id', $companyId)],
             'notes' => 'nullable|string|max:500',
         ]);
 
@@ -139,6 +144,9 @@ class TradeExchangeController extends Controller
 
     public function returnItem(Request $request, TradeExchangeItem $item)
     {
+        $item->loadMissing('exchange');
+        abort_unless((int) $item->exchange?->company_id === (int) getActiveCompany(), 403);
+
         $request->validate([
             'returned_quantity' => 'required|numeric|min:0.01',
         ]);
@@ -154,6 +162,8 @@ class TradeExchangeController extends Controller
 
     public function settle(Request $request, TradeExchange $trade)
     {
+        abort_unless((int) $trade->company_id === (int) getActiveCompany(), 403);
+
         $request->validate([
             'settlement_type' => 'required|in:goods,cash,ledger',
             'agreed_cash_amount' => 'nullable|numeric',

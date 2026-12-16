@@ -1,2 +1,10 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /portal/admin
+Disallow: /home-concepts.html
+Disallow: /splash.html
+Disallow: /sample-databases/
+Disallow: /api/
+
+Sitemap: https://neptune-erp.vercel.app/sitemap.xml

@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\Invoice;
 use App\Models\License;
+use App\Models\Product;
 use App\Models\User;
 use App\Support\License\LicenseCrypto;
 use Carbon\Carbon;
@@ -420,13 +422,13 @@ class LicenseService
             'is_active' => true,
             'signature' => $signature,
             'company_id' => $companyId,
-            'metadata' => [
+            'metadata' => array_merge($payload['metadata'] ?? [], [
                 'kid' => $payload['kid'] ?? null,
                 'lic_id' => $payload['lic_id'] ?? null,
                 'activated_at' => now()->toIso8601String(),
                 'activated_by_user_id' => auth()->id(),
                 'ip_address' => request()->ip() ?? '127.0.0.1',
-            ],
+            ]),
         ]);
 
         $this->flushCache();
@@ -457,7 +459,7 @@ class LicenseService
                 : Carbon::parse($data['expires_at'])->timestamp;
         }
 
-        $kid ??= config('license.default_kid', 'neptune-root-2026');
+        $kid ??= config('license.default_kid', 'neptune-prod-2026');
 
         $payload = [
             'v' => 2,
@@ -487,6 +489,9 @@ class LicenseService
         if (isset($data['addon_name'])) {
             $payload['addon_name'] = $data['addon_name'];
         }
+        if (isset($data['metadata']) && is_array($data['metadata'])) {
+            $payload['metadata'] = $data['metadata'];
+        }
         if (isset($data['add_companies']) || isset($data['add_users']) || isset($data['add_devices'])) {
             $payload['add_limits'] = [
                 'companies' => (int) ($data['add_companies'] ?? 0),
@@ -497,8 +502,10 @@ class LicenseService
 
         $canonicalJson = LicenseCrypto::canonicalJson($payload);
 
-        // Fallback to test key if no secret key provided in test context
-        $secretKeyHex ??= 'ea8fd18b6b0d8ffa8278dd934399f09379a5da4f763f2af53ee6f1cc73d2e3a1b79f7b64c4e0f5a6f5e1ad74c2a6d1ee34a03d595472825cada05b46b4002e11';
+        $secretKeyHex ??= config('license.signing_secret_key');
+        if (! is_string($secretKeyHex) || $secretKeyHex === '') {
+            throw new \RuntimeException('کلید خصوصی امضای لایسنس روی سرور پیکربندی نشده است (NEPTUNE_LICENSE_PRIVKEY).');
+        }
         $signatureBinary = LicenseCrypto::sign($canonicalJson, hex2bin($secretKeyHex));
 
         return sprintf(
@@ -559,7 +566,7 @@ class LicenseService
             ];
         }
 
-        $kid = $payload['kid'] ?? config('license.default_kid', 'dakhl-root-2026');
+        $kid = $payload['kid'] ?? config('license.default_kid', 'neptune-prod-2026');
         $pubKeyHex = config("license.keys.{$kid}");
         if (! $pubKeyHex) {
             return [
@@ -604,7 +611,7 @@ class LicenseService
      */
     public function issueRebindToken(array $data, ?string $secretKeyHex = null, ?string $kid = null): string
     {
-        $kid ??= config('license.default_kid', 'dakhl-root-2026');
+        $kid ??= config('license.default_kid', 'neptune-prod-2026');
         $payload = [
             'v' => 2,
             'type' => 'rebind',
@@ -617,7 +624,10 @@ class LicenseService
         ];
 
         $canonicalJson = LicenseCrypto::canonicalJson($payload);
-        $secretKeyHex ??= 'ea8fd18b6b0d8ffa8278dd934399f09379a5da4f763f2af53ee6f1cc73d2e3a1b79f7b64c4e0f5a6f5e1ad74c2a6d1ee34a03d595472825cada05b46b4002e11';
+        $secretKeyHex ??= config('license.signing_secret_key');
+        if (! is_string($secretKeyHex) || $secretKeyHex === '') {
+            throw new \RuntimeException('کلید خصوصی امضای لایسنس روی سرور پیکربندی نشده است (NEPTUNE_LICENSE_PRIVKEY).');
+        }
         $sigBinary = LicenseCrypto::sign($canonicalJson, hex2bin($secretKeyHex));
 
         return sprintf(
@@ -691,9 +701,28 @@ class LicenseService
             'grace_days' => 14,
         ];
 
-        $key = $this->issueLicenseKey($trialData);
-        $verification = $this->verifyLicenseKey($key, false);
-        $payload = $verification['payload'];
+        try {
+            $key = $this->issueLicenseKey($trialData);
+            $verification = $this->verifyLicenseKey($key, false);
+            $payload = $verification['payload'];
+            $signature = $verification['signature'];
+            $metadata = ['provisioned' => 'auto_first_run'];
+        } catch (\RuntimeException) {
+            // Client/server without private signing key falls back to an un-signed 14-day trial
+            $key = 'LOCAL-TRIAL-'.strtoupper(Str::random(12));
+            $payload = [
+                'org' => $trialData['customer_name'],
+                'limits' => [
+                    'companies' => $trialData['max_companies'],
+                    'users' => $trialData['max_users'],
+                    'devices' => $trialData['max_devices'],
+                ],
+                'issued_at' => $trialData['issued_at'],
+                'expires_at' => $trialData['expires_at'],
+            ];
+            $signature = 'unsigned-local-trial';
+            $metadata = ['provisioned' => 'auto_first_run_unsigned'];
+        }
 
         return License::create([
             'license_key' => $key,
@@ -709,9 +738,9 @@ class LicenseService
             'expires_at' => Carbon::createFromTimestamp($payload['expires_at']),
             'grace_period_days' => 14,
             'is_active' => true,
-            'signature' => $verification['signature'],
+            'signature' => $signature,
             'company_id' => $companyId,
-            'metadata' => ['provisioned' => 'auto_first_run'],
+            'metadata' => $metadata,
         ]);
     }
 
@@ -742,6 +771,88 @@ class LicenseService
         }
 
         return User::count() < $license->max_users;
+    }
+
+    public function getMonthlyInvoiceLimit(?int $companyId = null): int
+    {
+        $license = $this->getActiveLicense($companyId);
+        $metaLimit = $license->metadata['max_monthly_invoices'] ?? null;
+        if ($metaLimit !== null) {
+            return (int) $metaLimit;
+        }
+
+        return $license->edition === 'free' ? 50 : -1;
+    }
+
+    public function getProductLimit(?int $companyId = null): int
+    {
+        $license = $this->getActiveLicense($companyId);
+        $metaLimit = $license->metadata['max_products'] ?? null;
+        if ($metaLimit !== null) {
+            return (int) $metaLimit;
+        }
+
+        return $license->edition === 'free' ? 100 : -1;
+    }
+
+    public function canCreateInvoice(?int $companyId = null): bool
+    {
+        $limit = $this->getMonthlyInvoiceLimit($companyId);
+        if ($limit === -1) {
+            return true;
+        }
+
+        $targetCompanyId = $companyId ?? (function_exists('getActiveCompany') ? (int) getActiveCompany() : null);
+        $query = Invoice::withoutGlobalScopes()
+            ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
+        if ($targetCompanyId) {
+            $query->where('company_id', $targetCompanyId);
+        }
+
+        return $query->count() < $limit;
+    }
+
+    public function canCreateProduct(?int $companyId = null): bool
+    {
+        $limit = $this->getProductLimit($companyId);
+        if ($limit === -1) {
+            return true;
+        }
+
+        $targetCompanyId = $companyId ?? (function_exists('getActiveCompany') ? (int) getActiveCompany() : null);
+        $query = Product::withoutGlobalScopes();
+        if ($targetCompanyId) {
+            $query->where('company_id', $targetCompanyId);
+        }
+
+        return $query->count() < $limit;
+    }
+
+    public function getUsageQuotaSummary(?int $companyId = null): array
+    {
+        $license = $this->getActiveLicense($companyId);
+        $targetCompanyId = $companyId ?? (function_exists('getActiveCompany') ? (int) getActiveCompany() : null);
+
+        $invoiceQuery = Invoice::withoutGlobalScopes()
+            ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
+        $productQuery = Product::withoutGlobalScopes();
+
+        if ($targetCompanyId) {
+            $invoiceQuery->where('company_id', $targetCompanyId);
+            $productQuery->where('company_id', $targetCompanyId);
+        }
+
+        return [
+            'edition' => $license->edition,
+            'invoices' => [
+                'used' => $invoiceQuery->count(),
+                'limit' => $this->getMonthlyInvoiceLimit($companyId),
+            ],
+            'products' => [
+                'used' => $productQuery->count(),
+                'limit' => $this->getProductLimit($companyId),
+            ],
+        ];
     }
 
     public function flushCache(): void
@@ -903,6 +1014,28 @@ class LicenseService
     public function getAllPlans(): array
     {
         return [
+            'free' => [
+                'id' => 'free',
+                'name' => 'نسخه رایگان (شروع آنلاین + سینک)',
+                'price' => '۰',
+                'period' => 'رایگان',
+                'description' => 'مناسب برای شروع بدون نصب، تست کامل حسابداری پایه، سینک آنلاین/لوکال و سامانه مودیان تا سقف ۵۰ فاکتور ماهانه.',
+                'popular' => false,
+                'max_companies' => 1,
+                'max_users' => 1,
+                'max_industries' => 1,
+                'max_monthly_invoices' => 50,
+                'max_products' => 100,
+                'badge' => 'شروع رایگان',
+                'badge_color' => 'badge-success',
+                'modules' => [
+                    self::MODULE_CORE_ACCOUNTING,
+                    self::MODULE_SALES_PURCHASE,
+                    self::MODULE_INVENTORY,
+                    self::MODULE_CHEQUES_TREASURY,
+                    self::MODULE_TAX_MOADIAN, // Never re-gated: D-026
+                ],
+            ],
             'basic' => [
                 'id' => 'basic',
                 'alias' => 'shop',
@@ -914,6 +1047,8 @@ class LicenseService
                 'max_companies' => 1,
                 'max_users' => 1,
                 'max_industries' => 1,
+                'max_monthly_invoices' => -1,
+                'max_products' => -1,
                 'badge' => 'پایه اصناف',
                 'badge_color' => 'badge-ghost',
                 'modules' => [

@@ -599,7 +599,7 @@
                     </details>
                 </li>
             @endcan
-            <li><a href="{{ route('updates.index') }}" class="flex items-center justify-between font-bold text-info"><span>{{ __('بروزرسانی نرم‌افزار و پچ‌ها') }}</span><span class="badge badge-info badge-xs">v2.5</span></a></li>
+            <li><a href="{{ route('updates.index') }}" class="flex items-center justify-between font-bold text-info"><span>{{ __('بروزرسانی نرم‌افزار و پچ‌ها') }}</span><span class="badge badge-info badge-xs">v2.6.0</span></a></li>
             @can('configs.index')
                 <li><a href="{{ route('configs.index') }}">{{ __('تنظیمات عمومی سامانه') }}</a></li>
             @endcan

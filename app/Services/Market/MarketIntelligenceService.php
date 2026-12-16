@@ -750,7 +750,9 @@ class MarketIntelligenceService
                 'product_name' => $pmp->product?->name ?? 'کالا',
                 'product_code' => $pmp->product?->code,
                 'company_id' => $pmp->company_id,
-                'wholesaler_name' => $pmp->company?->name ?? 'عمده‌فروشی همکار',
+                'wholesaler_name' => $pmp->company_id === getActiveCompany()
+                    ? ($pmp->company?->name ?? 'فروشنده همکار')
+                    : 'تامین‌کننده تاییدشده صنفی #'.$pmp->company_id,
                 'guild_category' => $pmp->guild_category ?: 'عمومی',
                 'wholesale_price' => (float) $pmp->wholesale_price,
                 'wholesale_min_qty' => (float) $pmp->wholesale_min_qty,

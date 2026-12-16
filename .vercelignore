@@ -38,3 +38,7 @@ storage
 
 public/downloads/*.exe
 models/
+
+public/audio/**/*.wav
+public/home-concepts.html
+public/splash.html

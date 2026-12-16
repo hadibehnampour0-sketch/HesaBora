@@ -48,7 +48,9 @@ class InvoiceController extends Controller
         private readonly InvoiceService $invoiceService,
         private readonly AncillaryCostService $ancillaryCostService,
         private readonly GroupActionService $groupActionService
-    ) {}
+    ) {
+        $this->middleware('usage.quota:invoices')->only('store');
+    }
 
     /**
      * Display a listing of the resource.

@@ -39,9 +39,11 @@ services:
             DB_DATABASE: '${DB_DATABASE:-freeamir}'
             DB_USERNAME: '${DB_USERNAME:-freeamir}'
             DB_PASSWORD: '${DB_PASSWORD:-change_me_strong_password}'
-            CACHE_DRIVER: '${CACHE_DRIVER:-file}'
-            SESSION_DRIVER: '${SESSION_DRIVER:-file}'
-            QUEUE_CONNECTION: '${QUEUE_CONNECTION:-sync}'
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            CACHE_DRIVER: '${CACHE_DRIVER:-redis}'
+            SESSION_DRIVER: '${SESSION_DRIVER:-redis}'
+            QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
         volumes:
             # Writable: PHP-FPM writes uploaded files and cache here
             - app-storage:/var/www/html/storage/app/public
@@ -57,6 +59,78 @@ services:
         depends_on:
             mariadb:
                 condition: service_healthy
+            redis:
+                condition: service_healthy
+
+    queue-worker:
+        image: freeamir/app:latest
+        restart: unless-stopped
+        command: ['php', 'artisan', 'queue:work', 'redis', '--sleep=3', '--tries=3', '--max-time=3600']
+        environment:
+            APP_ENV: '${APP_ENV:-production}'
+            APP_DEBUG: '${APP_DEBUG:-false}'
+            DB_CONNECTION: mysql
+            DB_HOST: mariadb
+            DB_PORT: 3306
+            DB_DATABASE: '${DB_DATABASE:-freeamir}'
+            DB_USERNAME: '${DB_USERNAME:-freeamir}'
+            DB_PASSWORD: '${DB_PASSWORD:-change_me_strong_password}'
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            CACHE_DRIVER: '${CACHE_DRIVER:-redis}'
+            QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
+        volumes:
+            - app-storage:/var/www/html/storage/app/public
+            - app-logs:/var/www/html/storage/logs
+        networks:
+            - freeamir
+        depends_on:
+            mariadb:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
+    scheduler:
+        image: freeamir/app:latest
+        restart: unless-stopped
+        command: ['php', 'artisan', 'schedule:work']
+        environment:
+            APP_ENV: '${APP_ENV:-production}'
+            APP_DEBUG: '${APP_DEBUG:-false}'
+            DB_CONNECTION: mysql
+            DB_HOST: mariadb
+            DB_PORT: 3306
+            DB_DATABASE: '${DB_DATABASE:-freeamir}'
+            DB_USERNAME: '${DB_USERNAME:-freeamir}'
+            DB_PASSWORD: '${DB_PASSWORD:-change_me_strong_password}'
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            CACHE_DRIVER: '${CACHE_DRIVER:-redis}'
+            QUEUE_CONNECTION: '${QUEUE_CONNECTION:-redis}'
+        volumes:
+            - app-storage:/var/www/html/storage/app/public
+            - app-logs:/var/www/html/storage/logs
+        networks:
+            - freeamir
+        depends_on:
+            mariadb:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
+    redis:
+        image: 'redis:7-alpine'
+        restart: unless-stopped
+        command: ['redis-server', '--appendonly', 'yes']
+        volumes:
+            - redis-data:/data
+        networks:
+            - freeamir
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     mariadb:
         image: 'mariadb:11'
@@ -106,6 +180,8 @@ networks:
 
 volumes:
     mariadb-data:
+        driver: local
+    redis-data:
         driver: local
     app-storage:
         driver: local

@@ -29,15 +29,19 @@ return [
     |--------------------------------------------------------------------------
     */
     'revoked_kids' => [
-        // 'compromised-key-example',
+        // Revoked after legacy dev seed was removed from repository (F-01)
+        'neptune-root-2026',
+        'dakhl-root-2026',
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Default Active Key ID
+    | Default Active Key ID & Server-Only Signing Key
     |--------------------------------------------------------------------------
     */
-    'default_kid' => env('NEPTUNE_LICENSE_DEFAULT_KID', env('DAKHL_LICENSE_DEFAULT_KID', 'neptune-root-2026')),
+    'default_kid' => env('NEPTUNE_LICENSE_DEFAULT_KID', env('DAKHL_LICENSE_DEFAULT_KID', 'neptune-prod-2026')),
+
+    'signing_secret_key' => env('NEPTUNE_LICENSE_PRIVKEY', env('DAKHL_LICENSE_PRIVKEY')),
 
     /*
     |--------------------------------------------------------------------------

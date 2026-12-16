@@ -142,15 +142,21 @@ final class InstallController extends Controller
             (new SubjectSeeder)->run($company->id);
             (new ConfigSeeder)->run($company->id);
 
-            // 4. Create Super Admin User
-            $admin = User::firstOrCreate(
-                ['email' => $validated['email']],
-                [
-                    'name' => $validated['admin_name'],
-                    'password' => Hash::make($validated['password']),
-                    'company_id' => $company->id,
-                ]
-            );
+            // 4. Create Super Admin User (never silently promote an existing account)
+            if (User::where('email', $validated['email'])->exists()) {
+                DB::rollBack();
+
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => __('کاربری با این ایمیل از قبل وجود دارد.')], 422)
+                    : back()->withErrors(['email' => __('کاربری با این ایمیل از قبل وجود دارد.')]);
+            }
+
+            $admin = User::create([
+                'email' => $validated['email'],
+                'name' => $validated['admin_name'],
+                'password' => Hash::make($validated['password']),
+                'company_id' => $company->id,
+            ]);
 
             if (method_exists($admin, 'companies')) {
                 $admin->companies()->syncWithoutDetaching([$company->id]);
@@ -185,15 +191,16 @@ final class InstallController extends Controller
             return redirect()->route('login')->with('success', __('نصب سامانه نپتون با موفقیت انجام شد. اکنون وارد شوید.'));
         } catch (\Throwable $e) {
             DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('InstallController::setupAdmin failed: '.$e->getMessage());
 
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => __('خطا در ثبت اطلاعات مدیر و شرکت: ').$e->getMessage(),
+                    'message' => __('خطا در ثبت اطلاعات مدیر و شرکت. لطفاً لاگ‌های سرور را بررسی کنید.'),
                 ], 500);
             }
 
-            return back()->withErrors(['error' => $e->getMessage()]);
+            return back()->withErrors(['error' => __('خطا در ثبت اطلاعات مدیر و شرکت.')]);
         }
     }
 
@@ -206,7 +213,7 @@ final class InstallController extends Controller
     {
         file_put_contents(storage_path('installed'), json_encode([
             'installed_at' => now()->toIso8601String(),
-            'version' => '2.5.0-neptune',
+            'version' => config('app.version', '2.6.0').'-neptune',
         ], JSON_PRETTY_PRINT));
     }
 

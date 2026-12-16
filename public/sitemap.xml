@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url><loc>https://neptune-erp.vercel.app/</loc><priority>1.0</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/landing</loc><priority>0.9</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/pricing</loc><priority>0.9</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/brochure</loc><priority>0.8</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/tour</loc><priority>0.8</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/video-tour</loc><priority>0.8</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/teaser</loc><priority>0.7</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/episode-01</loc><priority>0.7</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/episode-02</loc><priority>0.7</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/episode-03</loc><priority>0.7</priority></url>
+    <url><loc>https://neptune-erp.vercel.app/episode-04</loc><priority>0.7</priority></url>
+</urlset>

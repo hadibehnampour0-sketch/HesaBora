@@ -115,4 +115,22 @@ class CompetitorMigrationController extends Controller
             $result->openingDocument?->id
         ));
     }
+
+    public function sampleDatabase(string $file)
+    {
+        $allowed = [
+            '01_holoo_backup_digital_store.json',
+            '02_sepidar_distribution_company.json',
+            '03_legacy_autodb_sanat_yadak.sql',
+            '04_traditional_store_excel.csv',
+            '05_messy_legacy_stress_test.json',
+        ];
+
+        abort_unless(in_array($file, $allowed, true), 404);
+
+        $path = base_path('sample-databases/'.$file);
+        abort_unless(is_file($path), 404);
+
+        return response()->download($path, $file);
+    }
 }

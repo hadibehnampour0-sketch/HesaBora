@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\AttendanceLogController as V1AttendanceLogContro
 use App\Http\Controllers\Api\V1\CompanyController as V1CompanyController;
 use App\Http\Controllers\Api\V1\DocumentController as V1DocumentController;
 use App\Http\Controllers\Api\V1\EmployeeController as V1EmployeeController;
+use App\Http\Controllers\Api\V1\MobileController as V1MobileController;
 use App\Http\Controllers\Api\V1\WebhookController as V1WebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -127,5 +128,17 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::delete('webhooks/{webhook}', [V1WebhookController::class, 'destroy'])
             ->middleware('check-permission:webhooks.destroy')
             ->name('webhooks.destroy');
+
+        Route::prefix('mobile')->name('mobile.')->group(function () {
+            Route::get('dashboard', [V1MobileController::class, 'dashboard'])
+                ->middleware('check-permission:home')
+                ->name('dashboard');
+            Route::get('products/barcode/{barcode}', [V1MobileController::class, 'lookupByBarcode'])
+                ->middleware('check-permission:products.index')
+                ->name('products.barcode');
+            Route::post('stocktake', [V1MobileController::class, 'stocktake'])
+                ->middleware(['check-permission:products.edit', 'idempotency'])
+                ->name('stocktake');
+        });
     });
 });

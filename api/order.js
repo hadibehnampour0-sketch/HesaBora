@@ -45,7 +45,7 @@ module.exports = async (req, res) => {
   const couponCode = (body.coupon_code || '').trim().toUpperCase();
 
   if (couponCode) {
-    const matched = coupons.find(c => c.code.toUpperCase() === couponCode && c.active);
+    const matched = coupons.find(c => c && c.code && String(c.code).toUpperCase() === couponCode && c.active);
     if (matched) {
       discountAmount = Math.round((subtotal * matched.discountPercent) / 100);
       if (matched.maxDiscount && discountAmount > matched.maxDiscount) {
@@ -62,13 +62,9 @@ module.exports = async (req, res) => {
 
   const finalPrice = Math.max(0, subtotal - discountAmount);
 
-  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const randSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
-  const orderRef = `NEP-ORD-${dateStr}-${randSuffix}`;
-
-  return res.status(200).json({
-    success: true,
-    order_reference: orderRef,
+  return res.status(501).json({
+    success: false,
+    code: 'ONLINE_CHECKOUT_DISABLED',
     plan_title: planTitle,
     subtotal_irr: subtotal,
     subtotal_formatted: new Intl.NumberFormat('fa-IR').format(subtotal) + ' تومان',
@@ -77,8 +73,6 @@ module.exports = async (req, res) => {
     coupon_applied: appliedCoupon,
     total_price_irr: finalPrice,
     total_price_formatted: new Intl.NumberFormat('fa-IR').format(finalPrice) + ' تومان',
-    message: discountAmount > 0
-      ? `سفارش شما با اعمال کد تخفیف (${new Intl.NumberFormat('fa-IR').format(discountAmount)} تومان تخفیف) با موفقیت ثبت شد.`
-      : 'سفارش لایسنس شما با موفقیت ثبت شد. کارشناسان نپتون جهت فعال‌سازی نهایی و صدور فاکتور با شما تماس خواهند گرفت.'
+    message: 'ثبت سفارش آنلاین در نسخه استاتیک غیرفعال است. لطفاً برای صدور پیش‌فاکتور رسمی و فعال‌سازی با شماره ۰۲۱-۸۸۸۸۴۴۲۲ تماس بگیرید.'
   });
 };

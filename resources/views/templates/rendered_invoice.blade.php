@@ -122,7 +122,7 @@
             }
         }
 
-        {!! str_ireplace(['</style', '<script', '</script'], '', $template->custom_css ?? '') !!}
+        {!! preg_replace('/<\s*\/?\s*(style|script)\b[^>]*>?/i', '', $template->custom_css ?? '') !!}
     </style>
 </head>
 <body>

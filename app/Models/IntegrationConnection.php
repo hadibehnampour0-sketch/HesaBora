@@ -17,6 +17,7 @@ class IntegrationConnection extends Model
         'default_warehouse_id',
         'default_customer_group_id',
         'price_tolerance_percent',
+        'online_safety_buffer',
         'is_active',
         'created_by',
     ];
@@ -24,6 +25,7 @@ class IntegrationConnection extends Model
     protected $casts = [
         'credentials' => 'encrypted:array',
         'price_tolerance_percent' => 'decimal:2',
+        'online_safety_buffer' => 'decimal:3',
         'is_active' => 'boolean',
     ];
 

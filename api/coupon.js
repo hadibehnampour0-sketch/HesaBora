@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
 
   const config = await getLiveConfig();
   const coupons = Array.isArray(config.coupons) ? config.coupons : [];
-  const matched = coupons.find(c => c.code.toUpperCase() === code && c.active);
+  const matched = coupons.find(c => c && c.code && String(c.code).toUpperCase() === code && c.active);
 
   if (!matched) {
     return res.status(404).json({

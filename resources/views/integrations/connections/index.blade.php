@@ -101,9 +101,14 @@
                         </select>
                     </div>
 
-                    <div class="sm:col-span-2">
+                    <div>
                         <label class="label label-text font-medium">{{ __('تلورانس مجاز اختلاف قیمت (%)') }}</label>
                         <input type="number" step="0.01" min="0" max="100" name="price_tolerance_percent" class="input input-bordered w-full" value="2.00">
+                    </div>
+
+                    <div>
+                        <label class="label label-text font-medium">{{ __('موجودی احتیاطی آنلاین (Safety Buffer)') }}</label>
+                        <input type="number" step="1" min="0" max="999999" name="online_safety_buffer" class="input input-bordered w-full" value="2" title="{{ __('تعداد کالایی که برای فروش حضوری نگه داشته می‌شود و به سایت ارسال نمی‌شود') }}">
                     </div>
 
                     <div class="sm:col-span-2 flex justify-end">
@@ -152,6 +157,7 @@
                         <div class="space-y-1">
                             <div><span class="font-semibold">{{ __('انبار پیش‌فرض:') }}</span> {{ $connection->warehouse?->name ?? __('تنظیم نشده') }}</div>
                             <div><span class="font-semibold">{{ __('تلورانس قیمت:') }}</span> {{ $connection->price_tolerance_percent }}%</div>
+                            <div><span class="font-semibold">{{ __('موجودی احتیاطی آنلاین:') }}</span> {{ (float) ($connection->online_safety_buffer ?? 0) }} {{ __('عدد') }}</div>
                             <div><span class="font-semibold">{{ __('آخرین همگام‌سازی:') }}</span> {{ $connection->updated_at ? formatDateTime($connection->updated_at) : '-' }}</div>
                         </div>
                     </div>

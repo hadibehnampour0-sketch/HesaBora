@@ -55,7 +55,7 @@
             <div class="flex items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-cyan-950/60 border border-cyan-500/30 text-cyan-300">
                     <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                    نسخه ۲.۵.۰ مستقل
+                    نسخه ۲.۶.۰ مستقل
                 </span>
             </div>
         </div>
@@ -316,7 +316,7 @@
     </main>
 
     <footer class="py-4 border-t border-slate-800/80 text-center text-xs text-slate-400 relative z-10">
-        سیستم مالی و ERP نپتون &bull; نسخه ۲.۵ پایدار &bull; صاحب امتیاز و طراح: هادی بهنام‌پور &bull; تمامی حقوق محفوظ است
+        سیستم مالی و ERP نپتون &bull; نسخه ۲.۶.۰ پایدار &bull; صاحب امتیاز و طراح: هادی بهنام‌پور &bull; تمامی حقوق محفوظ است
     </footer>
 
     <script>

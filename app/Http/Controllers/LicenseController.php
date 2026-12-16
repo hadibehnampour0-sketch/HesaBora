@@ -234,7 +234,14 @@ class LicenseController extends Controller
             'grace_days' => 14,
         ];
 
-        $licenseKey = $this->licenseService->issueLicenseKey($trialData);
+        try {
+            $licenseKey = $this->licenseService->issueLicenseKey($trialData);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'سرویس صدور خودکار لایسنس آزمایشی روی این سرور پیکربندی نشده است.',
+            ], 503);
+        }
 
         // Persist lead to database for sales CRM and tracking
         try {

@@ -40,6 +40,24 @@
     <div class="home-dashboard pb-6 space-y-4">
         @include('home._header', compact('homeVariant'))
 
+        @php
+            $quotaSummary = app(\App\Services\LicenseService::class)->getUsageQuotaSummary();
+        @endphp
+        @if (($quotaSummary['invoices']['limit'] ?? -1) !== -1 || ($quotaSummary['products']['limit'] ?? -1) !== -1)
+            <div class="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="font-black text-warning-content">⚡ پلن رایگان فعال:</span>
+                    @if (($quotaSummary['invoices']['limit'] ?? -1) !== -1)
+                        <span>فاکتور این ماه: <strong>{{ $quotaSummary['invoices']['used'] }}</strong> از <strong>{{ $quotaSummary['invoices']['limit'] }}</strong></span>
+                    @endif
+                    @if (($quotaSummary['products']['limit'] ?? -1) !== -1)
+                        <span>کالاهای انبار: <strong>{{ $quotaSummary['products']['used'] }}</strong> از <strong>{{ $quotaSummary['products']['limit'] }}</strong></span>
+                    @endif
+                </div>
+                <a href="{{ route('license.index') }}" class="btn btn-xs btn-warning font-bold rounded-xl">ارتقا به نسخه نامحدود ←</a>
+            </div>
+        @endif
+
         @include('home._market-ticker')
 
         @if ($hasBusinessPerms)

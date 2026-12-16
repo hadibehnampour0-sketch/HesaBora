@@ -129,7 +129,11 @@ class PortalAdminController extends Controller
             'grace_days' => 30,
         ];
 
-        $licenseKey = $this->licenseService->issueLicenseKey($licenseData);
+        try {
+            $licenseKey = $this->licenseService->issueLicenseKey($licenseData);
+        } catch (\RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         $order->issued_license_key = $licenseKey;
         $order->status = 'completed';
@@ -172,7 +176,11 @@ class PortalAdminController extends Controller
             'grace_days' => 14,
         ];
 
-        $key = $this->licenseService->issueLicenseKey($payload);
+        try {
+            $key = $this->licenseService->issueLicenseKey($payload);
+        } catch (\RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()
             ->with('success', 'کلید لایسنس جدید نپتون با موفقیت تولید و امضا شد.')

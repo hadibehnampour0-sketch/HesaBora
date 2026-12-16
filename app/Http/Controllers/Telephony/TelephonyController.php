@@ -32,13 +32,24 @@ class TelephonyController extends Controller
      */
     public function webhook(Request $request): JsonResponse
     {
+        $configuredSecret = (string) config('services.telephony.webhook_secret', env('TELEPHONY_WEBHOOK_SECRET', ''));
+        $providedSecret = (string) ($request->header('X-Telephony-Secret') ?: $request->input('secret', ''));
+
+        if ($configuredSecret === '' || ! hash_equals($configuredSecret, $providedSecret)) {
+            return response()->json([
+                'success' => false,
+                'message' => __('احراز هویت وبهوک تلفنی نامعتبر یا پیکربندی‌نشده است.'),
+            ], 401);
+        }
+
         $validated = $request->validate([
             'caller_number' => ['required', 'string'],
             'channel' => ['nullable', 'string', 'in:voip,usb_modem'],
             'extension' => ['nullable', 'string'],
+            'company_id' => ['nullable', 'integer'],
         ]);
 
-        $companyId = getActiveCompany();
+        $companyId = $validated['company_id'] ?? getActiveCompany();
 
         $log = $this->callerIdService->handleIncomingCall(
             $validated['caller_number'],

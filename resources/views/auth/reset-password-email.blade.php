@@ -1,48 +1,80 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'fa' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ __('Reset Password Notification') }}</title>
+    <title>{{ __('Reset Password Notification') }} | {{ $appName }}</title>
 </head>
-<body style="margin: 0; background-color: #f3f4f6; color: #111827; font-family: Tahoma, Arial, sans-serif;" dir="{{ app()->getLocale() === 'fa' ? 'rtl' : 'ltr' }}">
-    <div style="padding: 16px;">
-        <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="max-width: 640px; margin: 0 auto; background-color: #ffffff;">
-            <tr>
-                <td style="padding: 20px; background-color: #111827; text-align: center;">
-                    <a href="{{ $appUrl }}" style="color: #ffffff; text-decoration: none;">
-                        <h3 style="margin: 0;">{{ $appName }}</h3>
-                    </a>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 16px; line-height: 1.8;">
-                    <p style="color: #111827;">{{ __('Greetings.') }}</p>
+<body style="margin: 0; padding: 0; background-color: #f8fafc; font-family: Vazirmatn, Tahoma, -apple-system, Segoe UI, Roboto, sans-serif; color: #1e293b; direction: {{ app()->getLocale() === 'fa' ? 'rtl' : 'ltr' }}; text-align: {{ app()->getLocale() === 'fa' ? 'right' : 'left' }};">
+    <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="background-color: #f8fafc; padding: 32px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="max-width: 580px; background-color: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
+                    <!-- Top Crimson Brand Ribbon -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); padding: 28px 24px; text-align: center;">
+                            <a href="{{ $appUrl }}" style="text-decoration: none; color: #ffffff;">
+                                <h2 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #ffffff;">
+                                    {{ $appName }}
+                                </h2>
+                                <p style="margin: 6px 0 0; font-size: 12px; color: #fecaca; font-weight: normal;">
+                                    سامانه یکپارچه مالی، حسابداری و مدیریت اصناف
+                                </p>
+                            </a>
+                        </td>
+                    </tr>
 
-                    <p>{{ __('You are receiving this email because we received a password reset request for your account.') }}</p>
+                    <!-- Body Content -->
+                    <tr>
+                        <td style="padding: 32px 28px; line-height: 1.8;">
+                            <h3 style="margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #0f172a;">
+                                {{ __('Greetings.') }} 👋
+                            </h3>
 
-                    <p style="text-align: center;">
-                        <a href="{{ $actionUrl }}" style="display: inline-block; padding: 8px 16px; background-color: #2563eb; color: #ffffff; text-decoration: none;">{{ $actionText }}</a>
-                    </p>
+                            <p style="margin: 0 0 20px; font-size: 14px; color: #334155;">
+                                {{ __('You are receiving this email because we received a password reset request for your account.') }}
+                            </p>
 
-                    <p>{{ __('This password reset link will expire in :count minutes.', ['count' => localizeNumber($expiresInMinutes)]) }}</p>
+                            <!-- Large Call To Action Button -->
+                            <div style="text-align: center; margin: 28px 0;">
+                                <a href="{{ $actionUrl }}" style="display: inline-block; padding: 14px 32px; background: #dc2626; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; border-radius: 12px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);">
+                                    {{ $actionText }}
+                                </a>
+                            </div>
 
-                    <p>{{ __('If you did not request a password reset, no further action is required.') }}</p>
+                            <p style="margin: 20px 0 0; font-size: 13px; color: #dc2626; font-weight: bold;">
+                                ⏳ {{ __('This password reset link will expire in :count minutes.', ['count' => localizeNumber($expiresInMinutes)]) }}
+                            </p>
 
-                    <p>{{ __('Regards') }}، {{ $appName }}</p>
+                            <p style="margin: 12px 0 0; font-size: 13px; color: #64748b;">
+                                {{ __('If you did not request a password reset, no further action is required.') }}
+                            </p>
 
-                    <p style="padding-top: 20px; border-top: 1px solid #e5e7eb; color: #6b7280; font-size: 14px;">
-                        {{ __("If you're having trouble clicking the \":actionText\" button, use this link:", ['actionText' => $actionText]) }}
-                        <a href="{!! $actionUrl !!}" style="color: #2563eb;">{{ __('Open password reset link') }}</a>
-                    </p>
-                </td>
-            </tr>
-            <tr>
-                <td style="padding: 20px; color: #6b7280; font-size: 12px; background-color: #f9fafb; text-align: center;">
-                    © {{ date('Y') }} {{ $appName }}. {{ __('All rights reserved.') }}
-                </td>
-            </tr>
-        </table>
-    </div>
+                            <p style="margin: 16px 0 0; font-size: 13px; color: #334155; font-weight: bold;">
+                                {{ __('Regards') }}، پشتیبانی فنی {{ $appName }}
+                            </p>
+
+                            <!-- Direct Link Fallback -->
+                            <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; line-height: 1.6;">
+                                {{ __("If you're having trouble clicking the \":actionText\" button, use this link:", ['actionText' => $actionText]) }}
+                                <br>
+                                <a href="{!! $actionUrl !!}" style="color: #dc2626; word-break: break-all; direction: ltr; display: inline-block; margin-top: 4px;">
+                                    {!! $actionUrl !!}
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Corporate Footer -->
+                    <tr>
+                        <td style="background-color: #f1f5f9; padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
+                            <div>📞 خط ویژه پشتیبانی: <span style="direction: ltr; font-weight: bold; color: #dc2626;">۰۲۱ - ۹۱۰۰۰۰۰۰</span></div>
+                            <div style="margin-top: 6px;">© {{ date('Y') }} {{ $appName }}. {{ __('All rights reserved.') }}</div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

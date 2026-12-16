@@ -18,15 +18,14 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(302);
+        $response->assertStatus(200);
 
         $company = Company::factory()->create();
         $user = User::factory()->create();
         $user->companies()->attach($company);
 
-        $response = $this->actingAs($user)->get('/');
+        $response = $this->actingAs($user)->get('/home');
 
         $response->assertStatus(403);
-
     }
 }

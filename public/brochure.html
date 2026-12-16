@@ -91,17 +91,17 @@
     <header class="no-print sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
         <div class="max-w-5xl mx-auto flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-[#090D16] p-1.5 flex items-center justify-center border border-cyan-500/40 shadow-sm">
-                    <img src="./images/neptune-logo.svg" onerror="this.src='/images/neptune-logo.svg'" alt="Neptune ERP" class="w-full h-full object-contain">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 p-1.5 flex items-center justify-center border border-red-500/40 shadow-sm">
+                    <img src="./images/neptune-logo.svg" onerror="this.src='/images/neptune-logo.svg'" alt="Neptune ERP" class="w-full h-full object-contain filter brightness-0 invert">
                 </div>
                 <div>
                     <span class="font-black text-sm text-white">بروشور معرفی رسمی نپتون ERP</span>
-                    <span class="badge badge-info badge-sm font-mono text-[10px] mr-2">نسخه ۲.۶.۰</span>
+                    <span class="badge badge-error text-white badge-sm font-mono text-[10px] mr-2">نسخه ۲.۶.۰</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2">
-                <button onclick="window.print()" class="btn btn-primary btn-sm rounded-xl font-bold gap-1.5 shadow-md shadow-sky-500/20 text-xs">
+                <button onclick="window.print()" class="btn btn-error text-white btn-sm rounded-xl font-bold gap-1.5 shadow-md shadow-red-500/20 text-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>چاپ بروشور / ذخیره PDF (A4)</span>
                 </button>
@@ -111,7 +111,7 @@
                 <a href="/tour.html" class="btn btn-ghost btn-sm text-xs text-emerald-400 rounded-xl hover:bg-slate-800">
                     <span>📸 تور تصویری</span>
                 </a>
-                <a href="/pricing" class="btn btn-ghost btn-sm text-xs text-sky-400 rounded-xl hover:bg-slate-800">
+                <a href="/pricing" class="btn btn-ghost btn-sm text-xs text-red-400 rounded-xl hover:bg-slate-800">
                     <span>محاسبه‌گر آنلاین</span>
                 </a>
                 <a href="/landing" class="btn btn-ghost btn-sm text-xs text-slate-300 rounded-xl hover:bg-slate-800">
@@ -605,7 +605,7 @@
                     <!-- Dual QR Codes for Print Mode -->
                     <div class="grid grid-cols-2 gap-3 py-1">
                         <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 flex flex-col items-center gap-1.5">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=https%3A%2F%2Fneptune-erp.vercel.app%2Flanding" alt="QR Website" class="w-20 h-20 rounded-lg bg-white p-1">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=https%3A%2F%2Fneptuneerp.ir" alt="QR Website" class="w-20 h-20 rounded-lg bg-white p-1">
                             <span class="text-[10px] text-slate-300 font-bold">اسکن: ورود به سایت</span>
                         </div>
                         <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800 flex flex-col items-center gap-1.5">
@@ -615,7 +615,7 @@
                     </div>
 
                     <div class="space-y-2 text-xs font-mono">
-                        <div class="p-2.5 bg-slate-900 rounded-xl text-sky-400 font-bold text-sm flex items-center justify-center gap-2">
+                        <div class="p-2.5 bg-slate-900 rounded-xl text-red-500 font-bold text-sm flex items-center justify-center gap-2">
                             <span>📞</span>
                             <span>تلفن تماس: ۰۲۱-۸۸۸۸۴۴۲۲</span>
                         </div>
@@ -625,11 +625,11 @@
                         </div>
                         <div class="p-2 bg-slate-900 rounded-xl text-slate-300 flex items-center justify-center gap-2">
                             <span>🌐</span>
-                            <span>وب‌سایت رسمی: neptune-erp.vercel.app</span>
+                            <span>وب‌سایت رسمی: neptuneerp.ir</span>
                         </div>
                     </div>
 
-                    <a href="/landing" class="btn btn-primary btn-sm w-full rounded-xl font-bold text-xs no-print">
+                    <a href="/landing" class="btn btn-error text-white btn-sm w-full rounded-xl font-bold text-xs no-print">
                         دریافت نسخه آزمایشی رایگان (۱۴ روزه)
                     </a>
                 </div>
