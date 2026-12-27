@@ -29,7 +29,7 @@
             <div class="flex items-center gap-4 text-[11px] sm:text-xs">
                 <span class="flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-                    <span>سامانه مودیان ۱۰۰٪ مستقیم و رایگان در تمام پلن‌ها</span>
+                    <span>اتصال مستقیم به سامانه مودیان (در پلن‌های تجاری پولی)</span>
                 </span>
                 <span class="hidden md:inline text-white/50">•</span>
                 <span class="hidden md:flex items-center gap-1">
@@ -168,7 +168,7 @@
                             <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> ۱ کاربر محلی LAN</li>
                             <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> ۱ شرکت / سال مالی</li>
                             <li class="flex items-center gap-1.5 font-bold text-red-600"><span class="text-emerald-600 font-bold">✓</span> ۱ صنف تخصصی دلخواه</li>
-                            <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> سامانه مودیان (رایگان)</li>
+                            <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> سامانه مودیان مستقیم (با آپدیت مستمر)</li>
                             <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> صندوق فروشگاهی POS</li>
                             <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> لاگ‌بوک اموال و تعمیرات (TCO)</li>
                             <li class="flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span> مهاجرت هوشمند از هلو/سپیدار</li>

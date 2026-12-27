@@ -282,7 +282,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">نام و نام خانوادگی مدیر ارشد</label>
-                                <input type="text" x-model="adminForm.admin_name" required placeholder="مثال: هادی بهنام‌پور" class="w-full bg-[#070D1E] border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition">
+                                <input type="text" x-model="adminForm.admin_name" required placeholder="مثال: علی رضایی" class="w-full bg-[#070D1E] border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-300 mb-1.5">نشانی رایانامه (ایمیل ورود به سیستم)</label>
@@ -316,7 +316,7 @@
     </main>
 
     <footer class="py-4 border-t border-slate-800/80 text-center text-xs text-slate-400 relative z-10">
-        سیستم مالی و ERP نپتون &bull; نسخه ۲.۶.۰ پایدار &bull; صاحب امتیاز و طراح: هادی بهنام‌پور &bull; تمامی حقوق محفوظ است
+        سیستم مالی و ERP نپتون &bull; نسخه ۲.۶.۰ پایدار &bull; صاحب امتیاز و طراح: تیم نپتون (تست) &bull; تمامی حقوق محفوظ است
     </footer>
 
     <script>
@@ -333,7 +333,7 @@
                 errorMessage: '',
                 adminForm: {
                     company_name: 'شرکت بازرگانی نپتون',
-                    admin_name: 'هادی بهنام‌پور',
+                    admin_name: 'تیم نپتون (تست)',
                     email: 'admin@neptune.local',
                     password: '',
                     password_confirmation: ''

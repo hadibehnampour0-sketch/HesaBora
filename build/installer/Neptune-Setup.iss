@@ -1,13 +1,13 @@
 ; =====================================================================
 ; Neptune Financial OS - Inno Setup 6 Installation Script
 ; Architecture: Standalone Portable Desktop ERP (100% Offline-First)
-; Designer & Owner: Hadi Behnampour
+; Designer & Owner: Neptune ERP Team (Test)
 ; =====================================================================
 
 #define AppName "نپتون"
 #define AppEnglishName "Neptune Financial OS"
 #define AppVersion "2.5.0"
-#define AppPublisher "هادی بهنام‌پور"
+#define AppPublisher "تیم نپتون (تست)"
 #define AppURL "https://dakhl-erp.vercel.app"
 #define AppExeName "Neptune.exe"
 #define SourceDir "C:\Projects\HesaBora"

@@ -4,18 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نپتون ERP | نرم‌افزار جامع حسابداری، انبار، پخش و سامانه مودیان</title>
-    <meta name="description" content="نپتون ERP؛ سیستم‌عامل مالی و حسابداری نسل جدید برای اصناف، بازرگانی و کارخانه‌ها. شروع رایگان آنلاین بدون نیاز به نصب + نسخه دسکتاپ ویندوز آفلاین‌اول، سامانه مودیان ۱۰۰٪ رایگان، اپ موبایل انبارگردانی PWA و کوپایلوت هوش مصنوعی.">
+    <meta name="description" content="نپتون ERP؛ سیستم‌عامل مالی و حسابداری نسل جدید برای اصناف، بازرگانی و کارخانه‌ها. شروع رایگان آنلاین بدون نیاز به نصب + نسخه دسکتاپ ویندوز آفلاین‌اول، اتصال مستقیم به سامانه مودیان در پلن‌های تجاری، اپ موبایل انبارگردانی PWA و کوپایلوت هوش مصنوعی.">
     <link rel="canonical" href="{{ url('/') }}">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="fa_IR">
     <meta property="og:site_name" content="نپتون ERP">
     <meta property="og:title" content="نپتون ERP | نرم‌افزار جامع حسابداری، انبار و سامانه مودیان">
-    <meta property="og:description" content="شروع رایگان آنلاین بدون نصب یا استفاده آفلاین روی ویندوز با سینک خودکار. حسابداری دوبل، چک صیادی، انبارگردانی موبایلی و سامانه مودیان رایگان.">
+    <meta property="og:description" content="شروع رایگان آنلاین بدون نصب یا استفاده آفلاین روی ویندوز با سینک خودکار. حسابداری دوبل، چک صیادی، انبارگردانی موبایلی و سامانه مودیان با به‌روزرسانی مستمر در پلن‌های تجاری.">
     <meta property="og:url" content="{{ url('/') }}">
     <meta property="og:image" content="{{ asset('images/tour/01_dashboard.png') }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="نپتون ERP | نرم‌افزار حسابداری، انبار و سامانه مودیان">
-    <meta name="twitter:description" content="شروع رایگان آنلاین + نسخه ویندوز آفلاین‌اول با سامانه مودیان رایگان.">
+    <meta name="twitter:description" content="شروع رایگان آنلاین + نسخه ویندوز آفلاین‌اول و ماژول تجاری سامانه مودیان با آپدیت مستمر.">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/neptune-logo.svg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -61,10 +61,10 @@
                         ],
                         [
                             '@type' => 'Question',
-                            'name' => 'آیا ارسال فاکتور به سامانه مودیان در نسخه رایگان هم فعال است؟',
+                            'name' => 'آیا ارسال فاکتور به سامانه مودیان در نسخه رایگان فعال است یا در پلن‌های پولی؟',
                             'acceptedAnswer' => [
                                 '@type' => 'Answer',
-                                'text' => 'بله. طبق تعهد نپتون (D-026)، اتصال مستقیم به سامانه مودیان در تمام پلن‌ها از جمله نسخه رایگان و برنزی بدون هزینه اضافه فعال است.',
+                                'text' => 'ماژول سامانه مودیان به دلیل نیاز به به‌روزرسانی مستمر قوانین مالیاتی و پایانه، در پلن‌های تجاری پولی نپتون (از نسخه برنزی به بالا) به‌صورت مستقیم و بدون نیاز به شرکت معتمد ارائه می‌شود.',
                             ],
                         ],
                         [
@@ -218,7 +218,7 @@
                     نسخه ۲.۶ نپتون آنلاین شد
                 </span>
                 <span class="text-slate-600 hidden sm:inline">|</span>
-                <span class="text-slate-300 hidden sm:inline">شروع رایگان آنلاین بدون نصب + اتصال مستقیم به سامانه مودیان</span>
+                <span class="text-slate-300 hidden sm:inline">شروع رایگان آنلاین بدون نصب + ماژول حرفه‌ای سامانه مودیان با آپدیت مستمر</span>
             </div>
             <div class="flex items-center gap-4 text-[11px]">
                 <a href="{{ route('tour') }}" class="text-amber-300 hover:text-amber-200 font-semibold transition">تور تصویری کامل</a>
@@ -292,7 +292,7 @@
                 </h1>
 
                 <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
-                    همین الان <strong>رایگان و آنلاین</strong> بدون نیاز به نصب هیچ برنامه‌ای حسابداری را شروع کنید؛ فاکتور رسمی و مودیان بزنید، با موبایل انبارگردانی کنید و هر زمان خواستید نسخه ویندوز را برای کار آفلاین همگام‌سازی کنید.
+                    همین الان <strong>رایگان و آنلاین</strong> بدون نیاز به نصب هیچ برنامه‌ای حسابداری را شروع کنید؛ فاکتور و انبار را مدیریت کنید، با موبایل انبارگردانی کنید و با ارتقا به پلن‌های تجاری، از اتصال مستقیم به سامانه مودیان با آپدیت مستمر بهره‌مند شوید.
                 </p>
 
                 <div class="flex flex-wrap items-center gap-3 pt-1">
@@ -303,14 +303,14 @@
                         خرید آنلاین لایسنس
                     </button>
                     <button @click="trialModalOpen = true" class="btn btn-ghost text-slate-700 hover:text-rose-600 rounded-2xl h-12 font-bold text-sm">
-                        دریافت لایسنس تست ۱۴ روزه ←
+                        نسخه آزمایشی ۱۴ روزه ←
                     </button>
                 </div>
 
                 <div class="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200/80 text-xs">
                     <div>
-                        <div class="font-black text-slate-900 text-base">۱۰۰٪ رایگان</div>
-                        <div class="text-slate-500 mt-0.5">ارسال مستقیم به سامانه مودیان</div>
+                        <div class="font-black text-slate-900 text-base">مودیان مستقیم</div>
+                        <div class="text-slate-500 mt-0.5">آپدیت مستمر در پلن‌های تجاری</div>
                     </div>
                     <div>
                         <div class="font-black text-slate-900 text-base">آفلاین + ابری</div>
@@ -357,8 +357,8 @@
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div class="p-6 rounded-3xl border border-slate-200 bg-slate-50/60 hover:border-rose-300 hover:bg-white hover:shadow-lg transition space-y-3">
                     <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-xl font-bold">🏛️</div>
-                    <h3 class="text-lg font-extrabold text-slate-900">سامانه مودیان مستقیم و رایگان</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">ارسال آنی صورتحساب الکترونیکی با کلید اختصاصی CSR بدون نیاز به شرکت معتمد، حتی در پلن رایگان و برنزی.</p>
+                    <h3 class="text-lg font-extrabold text-slate-900">سامانه مودیان مستقیم (آپدیت مستمر)</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">ارسال آنی صورتحساب الکترونیکی با کلید اختصاصی CSR بدون واسطه شرکت معتمد، همراه با پشتیبانی و به‌روزرسانی مداوم قوانین در پلن‌های تجاری.</p>
                 </div>
 
                 <div class="p-6 rounded-3xl border border-slate-200 bg-slate-50/60 hover:border-rose-300 hover:bg-white hover:shadow-lg transition space-y-3">
@@ -443,7 +443,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <div class="text-center max-w-2xl mx-auto mb-12">
                 <span class="text-xs font-extrabold text-rose-600">تنظیم‌شونده بر اساس صنف</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">پروفایل‌های تخصصی اصناف و صنایع</h2>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-2">پروفایل‌های ۱۶ صنف تخصصی و صنایع</h2>
                 <p class="text-sm text-slate-600 mt-2">نپتون متناسب با نوع کسب‌وکار شما، کدینگ حسابداری، واحدهای شمارش و گزارش‌های تخصصی را آماده می‌کند.</p>
             </div>
 
@@ -538,7 +538,11 @@
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-slate-400">سامانه مودیان مستقیم:</span>
-                                    <span class="font-bold text-emerald-400">شامل (رایگان)</span>
+                                    @if ($isFree)
+                                        <span class="font-bold text-amber-400">نیازمند ارتقا (پلن پولی)</span>
+                                    @else
+                                        <span class="font-bold text-emerald-400">شامل + آپدیت مستمر</span>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -581,7 +585,7 @@
                     <p class="text-xs text-slate-600 mt-1.5">تبدیل هوشمند کالاها، اشخاص و مانده اول دوره.</p>
                 </div>
                 <div class="p-5 rounded-2xl bg-white border border-amber-200 shadow-sm">
-                    <div class="font-black text-slate-900">بکاپ خودکار ۳-۲-۱</div>
+                    <div class="font-black text-slate-900">بکاپ ۳-۲-۱ خودکار</div>
                     <p class="text-xs text-slate-600 mt-1.5">پشتیبان رمزنگاری‌شده روی سرور، سیستم و تلگرام.</p>
                 </div>
                 <div class="p-5 rounded-2xl bg-white border border-amber-200 shadow-sm">
@@ -613,11 +617,11 @@
                         ],
                         [
                             'q' => 'محدودیت نسخه رایگان دقیقاً چیست؟',
-                            'a' => 'در نسخه رایگان شما ۱ شرکت، ۱ کاربر، ۱۰۰ کالا و سقف ۵۰ فاکتور در ماه دارید و تمام امکانات حسابداری پایه، انبار و ارسال مستقیم به سامانه مودیان برایتان باز است.',
+                            'a' => 'در نسخه رایگان شما ۱ شرکت، ۱ کاربر، ۱۰۰ کالا و سقف ۵۰ فاکتور در ماه دارید و تمام امکانات حسابداری پایه و انبار برایتان باز است. برای استفاده از ماژول سامانه مودیان باید به یکی از پلن‌های تجاری پولی ارتقا دهید.',
                         ],
                         [
-                            'q' => 'آیا برای سامانه مودیان هزینه جداگانه یا اشتراک شرکت معتمد لازم است؟',
-                            'a' => 'خیر. اتصال نپتون به کارپوشه سامانه مودیان مستقیم است و در همه پلن‌ها (حتی نسخه رایگان و برنزی) بدون هیچ هزینه اضافه ارائه می‌شود.',
+                            'q' => 'آیا برای سامانه مودیان هزینه پشتیبانی و به‌روزرسانی لازم است؟',
+                            'a' => 'بله. به دلیل تغییرات مداوم قوانین و استانداردهای سازمان امور مالیاتی، ماژول سامانه مودیان فقط در پلن‌های تجاری پولی ارائه می‌شود تا آپدیت مستمر و بدون وقفه آن تضمین گردد (بدون نیاز به پرداخت جداگانه به شرکت‌های معتمد).',
                         ],
                         [
                             'q' => 'پرداخت آنلاین چطور انجام می‌شود؟',

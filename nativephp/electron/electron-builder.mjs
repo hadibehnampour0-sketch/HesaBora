@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { exec } from 'child_process';
 import { join } from 'path';
 
 const appUrl = process.env.APP_URL;
@@ -78,21 +78,19 @@ export default {
         }
 
         console.log(`  • building php binary - exec php.js --${targetOs} --${arch}`);
-        execSync(`node php.js --${targetOs} --${arch}`, { stdio: 'inherit' });
+        exec(`node php.js --${targetOs} --${arch}`);
     },
     afterSign: 'build/notarize.js',
     win: {
         executableName: fileName,
-        icon: '../../resources/images/icon.ico',
-        signAndEditExecutable: false,
         ...(azureEndpoint && azureCertificateProfileName && azureCodeSigningAccountName
             ? {
-                azureSignOptions: {
-                    endpoint: azureEndpoint,
-                    certificateProfileName: azureCertificateProfileName,
-                    codeSigningAccountName: azureCodeSigningAccountName,
-                },
-            }
+                  azureSignOptions: {
+                      endpoint: azureEndpoint,
+                      certificateProfileName: azureCertificateProfileName,
+                      codeSigningAccountName: azureCodeSigningAccountName,
+                  },
+              }
             : {}),
     },
     nsis: {

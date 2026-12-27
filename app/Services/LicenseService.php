@@ -945,10 +945,10 @@ class LicenseService
             self::MODULE_TAX_MOADIAN => [
                 'key' => self::MODULE_TAX_MOADIAN,
                 'title' => 'سامانه مودیان و مالیات فصلی',
-                'description' => 'اتصال مستقیم به سامانه مودیان سازمان امور مالیاتی، گزارش ارزش افزوده ماده ۱۰ و اظهارنامه.',
+                'description' => 'اتصال مستقیم به سامانه مودیان سازمان امور مالیاتی با به‌روزرسانی مستمر، گزارش ارزش افزوده ماده ۱۰ و اظهارنامه (ویژه پلن‌های تجاری پولی).',
                 'category' => 'مالیات و انطباق',
                 'icon' => '⚖️',
-                'is_core' => true, // Included in Basic per D-026 / Master Context §39.6
+                'is_core' => false, // Paid commercial module due to continuous regulatory updates
             ],
             self::MODULE_POS_RETAIL => [
                 'key' => self::MODULE_POS_RETAIL,
@@ -1059,7 +1059,7 @@ class LicenseService
                 'name' => 'نسخه رایگان (شروع آنلاین + سینک)',
                 'price' => '۰',
                 'period' => 'رایگان',
-                'description' => 'مناسب برای شروع بدون نصب، تست کامل حسابداری پایه، سینک آنلاین/لوکال و سامانه مودیان تا سقف ۵۰ فاکتور ماهانه.',
+                'description' => 'مناسب برای شروع بدون نصب، تست حسابداری پایه، فاکتور، انبار و سینک آنلاین/لوکال تا سقف ۵۰ فاکتور ماهانه (بدون سامانه مودیان).',
                 'popular' => false,
                 'max_companies' => 1,
                 'max_users' => 1,
@@ -1073,7 +1073,6 @@ class LicenseService
                     self::MODULE_SALES_PURCHASE,
                     self::MODULE_INVENTORY,
                     self::MODULE_CHEQUES_TREASURY,
-                    self::MODULE_TAX_MOADIAN, // Never re-gated: D-026
                 ],
             ],
             'basic' => [

@@ -1,10 +1,10 @@
 {
-    "name": "nativephp",
-    "version": "2.0.0",
-    "description": "A NativePHP Electron application",
+    "name": "hesabora",
+    "version": "0.1.0",
+    "description": "Free Laravel Accounting Software",
     "main": "./out/main/index.js",
-    "author": "NativePHP",
-    "homepage": "https://nativephp.com",
+    "author": "Jooyeshgar",
+    "homepage": "https://freeamir.ir",
     "type": "module",
     "engines": {
         "node": ">=22.0.0"
@@ -43,7 +43,6 @@
         "@electron-toolkit/preload": "^3.0.1",
         "@electron-toolkit/utils": "^4.0.0",
         "@electron/remote": "^2.1.2",
-        "7zip-bin": "~5.2.0",
         "axios": "^1.7.9",
         "body-parser": "^2.2.1",
         "electron-context-menu": "^4.0.4",

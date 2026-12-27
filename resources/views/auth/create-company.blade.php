@@ -50,7 +50,7 @@
                                    name="name"
                                    id="name"
                                    value="{{ old('name') }}"
-                                   placeholder="{{ __('مثال: شرکت بازرگانی نپتون یا فروشگاه بهنام‌پور') }}"
+                                   placeholder="{{ __('مثال: شرکت بازرگانی نپتون یا فروشگاه نمونه پارس') }}"
                                    required
                                    autofocus
                                    class="input input-bordered w-full pr-10 rounded-xl text-sm focus:border-red-600 focus:outline-none bg-base-200/40" />

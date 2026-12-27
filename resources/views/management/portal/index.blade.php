@@ -378,7 +378,7 @@
                         <!-- Customer Name -->
                         <div class="form-control">
                             <label class="label text-xs font-bold text-base-content/80">نام مشتری یا عنوان شرکت:</label>
-                            <input type="text" name="customer_name" required placeholder="مثال: بازرگانی بهنام‌پور" class="input input-bordered input-sm rounded-xl text-xs">
+                            <input type="text" name="customer_name" required placeholder="مثال: بازرگانی نمونه پارس" class="input input-bordered input-sm rounded-xl text-xs">
                         </div>
 
                         <!-- Commercial Plan -->

@@ -1,4 +1,4 @@
-{{-- Neptune Modern Ultra-Clean FinTech Cockpit (کانسپت اول - سفارشی هادی بهنام‌پور) --}}
+{{-- Neptune Modern Ultra-Clean FinTech Cockpit (کانسپت اول - سفارشی تیم نپتون (تست)) --}}
 <section x-data="todayDashboard('{{ route('home.today') }}', {{ Js::from($todayData ?? null) }})" x-init="init()" class="space-y-5" aria-labelledby="today-title">
     {{-- Header Bar --}}
     <div class="flex flex-wrap items-center justify-between gap-3 bg-base-100 p-4 rounded-3xl border border-base-300 shadow-xs">
@@ -116,7 +116,7 @@
                         <span>{{ __('اتاق گفتگوی کامل') }}</span>
                     </a>
                     <span class="text-[11px] text-base-content/50 font-mono hidden sm:inline">
-                        {{ __('مالک اثر: هادی بهنام‌پور') }}
+                        {{ __('مالک اثر: تیم نپتون (تست)') }}
                     </span>
                 </div>
             </div>

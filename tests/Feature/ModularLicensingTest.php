@@ -795,7 +795,7 @@ class ModularLicensingTest extends TestCase
         $this->assertArrayHasKey('free', $plans);
         $this->assertSame(50, $plans['free']['max_monthly_invoices']);
         $this->assertSame(100, $plans['free']['max_products']);
-        $this->assertContains(LicenseService::MODULE_TAX_MOADIAN, $plans['free']['modules']);
+        $this->assertNotContains(LicenseService::MODULE_TAX_MOADIAN, $plans['free']['modules']);
 
         $freeKey = $this->licenseService->issueLicenseKey([
             'edition' => 'free',
@@ -842,6 +842,7 @@ class ModularLicensingTest extends TestCase
         $this->assertSame($newCompany->id, $license->company_id);
         $this->assertSame(50, $this->licenseService->getMonthlyInvoiceLimit($newCompany->id));
         $this->assertSame(100, $this->licenseService->getProductLimit($newCompany->id));
-        $this->assertTrue($this->licenseService->isModuleLicensed(LicenseService::MODULE_TAX_MOADIAN, $newCompany->id));
+        $this->assertFalse($this->licenseService->isModuleLicensed(LicenseService::MODULE_TAX_MOADIAN, $newCompany->id));
+        $this->assertTrue($this->licenseService->isModuleLicensed(LicenseService::MODULE_CORE_ACCOUNTING, $newCompany->id));
     }
 }
