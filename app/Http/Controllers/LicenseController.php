@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\View\View;
 
 class LicenseController extends Controller
@@ -126,16 +127,39 @@ class LicenseController extends Controller
     }
 
     /**
+     * Serve a static portal HTML page with external CDNs replaced by local Vite assets.
+     */
+    protected function servePortalHtml(string $filename)
+    {
+        $file = public_path($filename);
+        if (! file_exists($file)) {
+            abort(404);
+        }
+
+        $html = (string) file_get_contents($file);
+
+        // Strip external CDNs (slow/blocked in Iran) and inject self-hosted Vite assets
+        $html = preg_replace(
+            '/<(?:script|link)[^>]*(?:cdn\.tailwindcss\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)[^>]*>(?:\s*<\/script>)?/i',
+            '',
+            $html
+        );
+        $html = str_replace('https://neptune-erp.vercel.app', url('/'), $html);
+
+        if (file_exists(public_path('build/manifest.json'))) {
+            $viteTags = Vite::toHtml(['resources/css/app.css', 'resources/js/app.js']);
+            $html = str_ireplace('</head>', $viteTags."\n</head>", $html);
+        }
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /**
      * Official Printable Product Brochure (A4 / Standalone).
      */
     public function brochure()
     {
-        $file = public_path('brochure.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('brochure.html');
     }
 
     /**
@@ -143,12 +167,7 @@ class LicenseController extends Controller
      */
     public function tour()
     {
-        $file = public_path('tour.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('tour.html');
     }
 
     /**
@@ -156,12 +175,7 @@ class LicenseController extends Controller
      */
     public function videoTour()
     {
-        $file = public_path('video-tour.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('video-tour.html');
     }
 
     /**
@@ -169,12 +183,7 @@ class LicenseController extends Controller
      */
     public function teaser()
     {
-        $file = public_path('teaser.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('teaser.html');
     }
 
     /**
@@ -182,12 +191,7 @@ class LicenseController extends Controller
      */
     public function episode01()
     {
-        $file = public_path('episode-01.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('episode-01.html');
     }
 
     /**
@@ -195,12 +199,7 @@ class LicenseController extends Controller
      */
     public function episode02()
     {
-        $file = public_path('episode-02.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('episode-02.html');
     }
 
     /**
@@ -208,12 +207,7 @@ class LicenseController extends Controller
      */
     public function episode03()
     {
-        $file = public_path('episode-03.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('episode-03.html');
     }
 
     /**
@@ -221,12 +215,7 @@ class LicenseController extends Controller
      */
     public function episode04()
     {
-        $file = public_path('episode-04.html');
-        if (file_exists($file)) {
-            return response()->file($file, ['Content-Type' => 'text/html; charset=UTF-8']);
-        }
-
-        abort(404);
+        return $this->servePortalHtml('episode-04.html');
     }
 
     /**

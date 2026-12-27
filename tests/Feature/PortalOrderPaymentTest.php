@@ -148,4 +148,15 @@ class PortalOrderPaymentTest extends TestCase
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
             ->assertSee('<urlset', false);
     }
+
+    public function test_portal_tour_brochure_and_episodes_serve_without_external_cdns(): void
+    {
+        foreach (['/pricing', '/tour', '/video-tour', '/brochure', '/teaser', '/episode-01', '/episode-02', '/episode-03', '/episode-04'] as $path) {
+            $resp = $this->get($path);
+            $resp->assertOk()
+                ->assertDontSee('cdn.tailwindcss.com')
+                ->assertDontSee('cdn.jsdelivr.net')
+                ->assertDontSee('neptune-erp.vercel.app');
+        }
+    }
 }

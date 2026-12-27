@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تعرفه‌ها و پکیج‌های لایسنس ماژولار | نرم‌افزار حسابداری و مالی نپتون</title>
     <meta name="description" content="تعرفه‌ها و پکیج‌های ماژولار نرم‌افزار حسابداری و مالی نپتون ERP برای اصناف، بازرگانی، پخش مویرگی و تولید.">
-    <link rel="canonical" href="https://neptune-erp.vercel.app/pricing">
+    <link rel="canonical" href="{{ route('pricing') }}">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="fa_IR">
     <meta property="og:title" content="تعرفه‌ها و پکیج‌های لایسنس ماژولار | نرم‌افزار حسابداری نپتون">
     <meta property="og:description" content="مقایسه کامل پکیج‌های برنزی، نقره‌ای، طلایی، پلاتینیوم و الماس نپتون ERP به همراه ماژول‌های اختصاصی.">
-    <meta property="og:url" content="https://neptune-erp.vercel.app/pricing">
+    <meta property="og:url" content="{{ route('pricing') }}">
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">
     {"@@context":"https://schema.org","@@type":"Product","name":"لایسنس نرم‌افزار حسابداری نپتون ERP","brand":{"@@type":"Brand","name":"نپتون"},"offers":{"@@type":"AggregateOffer","lowPrice":"5000000","highPrice":"80000000","priceCurrency":"IRR"}}
