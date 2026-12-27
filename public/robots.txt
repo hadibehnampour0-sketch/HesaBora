@@ -7,4 +7,4 @@ Disallow: /splash.html
 Disallow: /sample-databases/
 Disallow: /api/
 
-Sitemap: https://neptune-erp.vercel.app/sitemap.xml
+Sitemap: https://neptuneerp.ir/sitemap.xml

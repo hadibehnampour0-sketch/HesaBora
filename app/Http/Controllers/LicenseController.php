@@ -106,6 +106,26 @@ class LicenseController extends Controller
     }
 
     /**
+     * Dynamic XML Sitemap for SEO.
+     */
+    public function sitemap()
+    {
+        $urls = [
+            ['loc' => url('/'), 'priority' => '1.0', 'changefreq' => 'daily'],
+            ['loc' => route('pricing'), 'priority' => '0.9', 'changefreq' => 'weekly'],
+            ['loc' => route('tour'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+            ['loc' => route('video.tour'), 'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['loc' => route('brochure'), 'priority' => '0.7', 'changefreq' => 'monthly'],
+            ['loc' => route('login'), 'priority' => '0.6', 'changefreq' => 'monthly'],
+            ['loc' => route('register'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+        ];
+
+        $xml = view('portal.sitemap', ['urls' => $urls])->render();
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    /**
      * Official Printable Product Brochure (A4 / Standalone).
      */
     public function brochure()

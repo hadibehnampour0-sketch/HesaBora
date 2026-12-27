@@ -133,4 +133,19 @@ class PortalOrderPaymentTest extends TestCase
 
         $this->assertEquals('pending', $order->fresh()->status);
     }
+
+    public function test_new_landing_page_and_sitemap_render_cleanly(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('نپتون')
+            ->assertSee('شروع رایگان آنلاین')
+            ->assertSee('application/ld+json')
+            ->assertDontSee('chart.umd.min.js');
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+            ->assertSee('<urlset', false);
+    }
 }

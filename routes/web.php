@@ -45,6 +45,7 @@ Route::get('/', function (\Illuminate\Http\Request $request) {
 })->name('root');
 
 Route::get('/landing', [Controllers\LicenseController::class, 'landing'])->name('landing');
+Route::get('/sitemap.xml', [Controllers\LicenseController::class, 'sitemap'])->name('sitemap');
 Route::get('/pricing', [Controllers\LicenseController::class, 'publicPricing'])->name('pricing');
 Route::get('/brochure', [Controllers\LicenseController::class, 'brochure'])->name('brochure');
 Route::get('/tour', [Controllers\LicenseController::class, 'tour'])->name('tour');
