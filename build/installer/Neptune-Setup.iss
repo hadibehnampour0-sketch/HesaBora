@@ -6,9 +6,9 @@
 
 #define AppName "نپتون"
 #define AppEnglishName "Neptune Financial OS"
-#define AppVersion "2.5.0"
+#define AppVersion "2.6.0"
 #define AppPublisher "تیم نپتون (تست)"
-#define AppURL "https://dakhl-erp.vercel.app"
+#define AppURL "https://neptuneerp.ir"
 #define AppExeName "Neptune.exe"
 #define SourceDir "C:\Projects\HesaBora"
 
@@ -28,7 +28,7 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 LicenseFile={#SourceDir}\build\installer\license.txt
 OutputDir={#SourceDir}\build\output
-OutputBaseFilename=Neptune-ERP-Setup-v2.5
+OutputBaseFilename=Neptune-ERP-Setup-v2.6.0
 SetupIconFile={#SourceDir}\build\installer\assets\neptune.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2/max
@@ -180,7 +180,7 @@ begin
       Exec(PhpExe, 'artisan migrate --force', AppDir, SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec(PhpExe, 'artisan db:seed --force', AppDir, SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Exec(PhpExe, 'artisan optimize:clear', AppDir, SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      SaveStringToFile(AppDir + '\storage\installed', '{"installed_at":"' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + '","version":"2.5.0"}', False);
+      SaveStringToFile(AppDir + '\storage\installed', '{"installed_at":"' + GetDateTimeString('yyyy-mm-dd hh:nn:ss', '-', ':') + '","version":"2.6.0"}', False);
     end;
   end;
 end;

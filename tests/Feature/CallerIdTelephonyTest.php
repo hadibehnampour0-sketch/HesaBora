@@ -125,11 +125,15 @@ class CallerIdTelephonyTest extends TestCase
             'balance' => 0,
         ]);
 
-        $response = $this->actingAs($this->user)->postJson(route('telephony.webhook'), [
-            'caller_number' => '+989351112233',
-            'channel' => 'voip',
-            'extension' => '102',
-        ]);
+        config(['services.telephony.webhook_secret' => 'test-telephony-secret']);
+
+        $response = $this->actingAs($this->user)
+            ->withHeader('X-Telephony-Secret', 'test-telephony-secret')
+            ->postJson(route('telephony.webhook'), [
+                'caller_number' => '+989351112233',
+                'channel' => 'voip',
+                'extension' => '102',
+            ]);
 
         $response->assertOk()
             ->assertJsonPath('success', true)

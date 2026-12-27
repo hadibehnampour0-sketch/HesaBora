@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\PortalLead;
 use App\Models\PortalOrder;
 use App\Models\User;
+use App\Support\License\LicenseCrypto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -31,6 +32,13 @@ class PortalAdminTest extends TestCase
         ]);
         $this->admin->assignRole($role);
         $this->admin->givePermissionTo(['access-super-admin-panel', 'configs.index']);
+
+        $kp = LicenseCrypto::generateKeypair();
+        config([
+            'license.default_kid' => 'neptune-test-2026',
+            'license.keys.neptune-test-2026' => bin2hex($kp['public_key']),
+            'license.signing_secret_key' => bin2hex($kp['secret_key']),
+        ]);
     }
 
     public function test_super_admin_can_access_portal_admin_dashboard(): void
