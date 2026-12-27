@@ -57,6 +57,8 @@ Route::get('/teaser', [Controllers\LicenseController::class, 'teaser'])->name('t
 Route::get('/download/windows', [Controllers\LicenseController::class, 'downloadInstaller'])->name('download.installer');
 Route::post('/trial/request', [Controllers\LicenseController::class, 'requestTrial'])->middleware('throttle:10,1')->name('trial.request');
 Route::post('/order/submit', [Controllers\LicenseController::class, 'submitOrder'])->middleware('throttle:10,1')->name('order.submit');
+Route::get('/order/{orderReference}/pay', [Controllers\LicenseController::class, 'payOrder'])->middleware('throttle:20,1')->name('order.pay');
+Route::get('/order/{orderReference}/callback', [Controllers\LicenseController::class, 'orderCallback'])->middleware('throttle:20,1')->name('order.callback');
 Route::view('/logo-showcase', 'logo-showcase')->name('logo.showcase');
 Route::view('/pages-showcase', 'pages-showcase')->name('pages.showcase');
 

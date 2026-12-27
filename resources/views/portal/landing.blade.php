@@ -1961,9 +1961,16 @@
                         📞 کارشناس صدور لایسنس نپتون تا دقایقی دیگر جهت ارائه فاکتور رسمی و کلید فعال‌سازی نهایی با شماره شما تماس خواهد گرفت.
                     </div>
 
-                    <button @click="orderModalOpen = false" class="btn btn-error text-white w-full rounded-2xl font-bold text-xs">
-                        متوجه شدم، بستن پنجره
-                    </button>
+                    <div class="flex flex-col gap-2">
+                        <template x-if="orderResult.payment_url">
+                            <a :href="orderResult.payment_url" class="btn btn-success text-white w-full rounded-2xl font-bold text-xs">
+                                💳 پرداخت آنلاین از طریق درگاه زرین‌پال
+                            </a>
+                        </template>
+                        <button @click="orderModalOpen = false" class="btn btn-outline w-full rounded-2xl font-bold text-xs">
+                            بستن پنجره
+                        </button>
+                    </div>
                 </div>
             </template>
 

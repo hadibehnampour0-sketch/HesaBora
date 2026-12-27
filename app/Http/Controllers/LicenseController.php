@@ -9,6 +9,8 @@ use App\Services\LicenseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -337,7 +339,168 @@ class LicenseController extends Controller
             'plan_title' => $selectedPlan['name'] ?? $selectedPlan['title'] ?? $validated['plan'],
             'total_price_irr' => $totalPrice,
             'total_price_formatted' => number_format($totalPrice).' تومان',
-            'message' => 'سفارش لایسنس شما با موفقیت ثبت شد. کارشناسان نپتون جهت فعال‌سازی نهایی و هماهنگی با شما تماس خواهند گرفت.',
+            'payment_url' => route('order.pay', ['orderReference' => $orderReference]),
+            'message' => 'سفارش لایسنس شما با موفقیت ثبت شد. می‌توانید همین الان به صورت آنلاین پرداخت کنید یا منتظر تماس کارشناسان نپتون بمانید.',
+        ]);
+    }
+
+    /**
+     * Initiate Zarinpal payment for a registered portal order.
+     */
+    public function payOrder(string $orderReference): View|RedirectResponse
+    {
+        $order = PortalOrder::where('order_reference', $orderReference)->firstOrFail();
+
+        if (in_array($order->status, ['paid', 'completed'], true)) {
+            return view('portal.order-result', [
+                'order' => $order,
+                'success' => true,
+                'title' => 'سفارش قبلاً پرداخت شده است',
+                'message' => 'پرداخت این سفارش با موفقیت ثبت شده است.',
+            ]);
+        }
+
+        $merchantId = trim((string) config('services.zarinpal.merchant_id'));
+        if ($merchantId === '' || str_starts_with($merchantId, 'xxxx')) {
+            return view('portal.order-result', [
+                'order' => $order,
+                'success' => false,
+                'pendingGateway' => true,
+                'title' => 'درگاه پرداخت آنلاین در حال فعال‌سازی است',
+                'message' => 'سفارش شما ثبت شده است، اما شناسه درگاه زرین‌پال (ZARINPAL_MERCHANT_ID) هنوز روی سرور تنظیم نشده است. همکاران ما با شماره شما تماس می‌گیرند.',
+            ]);
+        }
+
+        $isSandbox = (bool) config('services.zarinpal.sandbox', true);
+        $currency = config('services.zarinpal.currency', 'IRT');
+        $amount = $currency === 'IRR' ? ((int) $order->total_price * 10) : (int) $order->total_price;
+
+        $requestUrl = $isSandbox
+            ? 'https://sandbox.zarinpal.com/pg/v4/payment/request.json'
+            : 'https://payment.zarinpal.com/pg/v4/payment/request.json';
+        $startPayUrl = $isSandbox
+            ? 'https://sandbox.zarinpal.com/pg/StartPay/'
+            : 'https://payment.zarinpal.com/pg/StartPay/';
+
+        try {
+            $response = Http::timeout(12)->post($requestUrl, [
+                'merchant_id' => $merchantId,
+                'amount' => $amount,
+                'currency' => $currency,
+                'description' => 'خرید لایسنس '.$order->plan_label.' - '.$order->order_reference,
+                'callback_url' => route('order.callback', ['orderReference' => $order->order_reference]),
+                'metadata' => [
+                    'mobile' => $order->phone,
+                    'order_id' => $order->order_reference,
+                ],
+            ]);
+
+            $json = $response->json();
+            $code = $json['data']['code'] ?? null;
+            $authority = $json['data']['authority'] ?? null;
+
+            if ($code === 100 && $authority) {
+                $order->update([
+                    'payment_method' => 'zarinpal',
+                    'payment_reference' => $authority,
+                ]);
+
+                return redirect()->away($startPayUrl.$authority);
+            }
+
+            $errMsg = $json['errors']['message'] ?? 'خطا در اتصال به درگاه زرین‌پال (کد: '.($code ?? 'نامشخص').')';
+        } catch (\Throwable $e) {
+            Log::warning('Zarinpal portal request failed: '.$e->getMessage());
+            $errMsg = 'خطای موقت در ارتباط با سرور زرین‌پال. لطفاً دقایقی دیگر دوباره تلاش کنید.';
+        }
+
+        return view('portal.order-result', [
+            'order' => $order,
+            'success' => false,
+            'title' => 'خطا در اتصال به درگاه پرداخت',
+            'message' => $errMsg,
+        ]);
+    }
+
+    /**
+     * Handle Zarinpal callback verification for a portal order.
+     */
+    public function orderCallback(Request $request, string $orderReference): View
+    {
+        $order = PortalOrder::where('order_reference', $orderReference)->firstOrFail();
+
+        if (in_array($order->status, ['paid', 'completed'], true)) {
+            return view('portal.order-result', [
+                'order' => $order,
+                'success' => true,
+                'title' => 'پرداخت با موفقیت تأیید شده است',
+                'message' => 'سفارش شما قبلاً پرداخت و ثبت نهایی شده است.',
+            ]);
+        }
+
+        $status = $request->query('Status');
+        $authority = $request->query('Authority', $order->payment_reference);
+        $merchantId = trim((string) config('services.zarinpal.merchant_id'));
+
+        if ($status !== 'OK' || ! $authority || $merchantId === '') {
+            return view('portal.order-result', [
+                'order' => $order,
+                'success' => false,
+                'title' => 'پرداخت لغو شد یا ناموفق بود',
+                'message' => 'تراکنش توسط کاربر لغو شد یا تایید نشد. می‌توانید دوباره برای پرداخت اقدام کنید.',
+            ]);
+        }
+
+        $isSandbox = (bool) config('services.zarinpal.sandbox', true);
+        $currency = config('services.zarinpal.currency', 'IRT');
+        $amount = $currency === 'IRR' ? ((int) $order->total_price * 10) : (int) $order->total_price;
+        $verifyUrl = $isSandbox
+            ? 'https://sandbox.zarinpal.com/pg/v4/payment/verify.json'
+            : 'https://payment.zarinpal.com/pg/v4/payment/verify.json';
+
+        try {
+            $response = Http::timeout(12)->post($verifyUrl, [
+                'merchant_id' => $merchantId,
+                'amount' => $amount,
+                'authority' => $authority,
+            ]);
+
+            $json = $response->json();
+            $code = $json['data']['code'] ?? null;
+            $refId = $json['data']['ref_id'] ?? null;
+
+            if (in_array($code, [100, 101], true)) {
+                DB::transaction(function () use ($order, $refId) {
+                    $locked = PortalOrder::whereKey($order->id)->lockForUpdate()->first();
+                    if ($locked && ! in_array($locked->status, ['paid', 'completed'], true)) {
+                        $locked->update([
+                            'status' => 'paid',
+                            'payment_method' => 'zarinpal',
+                            'payment_reference' => (string) $refId,
+                        ]);
+                    }
+                });
+                $order->refresh();
+
+                return view('portal.order-result', [
+                    'order' => $order,
+                    'success' => true,
+                    'title' => 'پرداخت با موفقیت انجام شد',
+                    'message' => 'سفارش شما با موفقیت پرداخت و ثبت نهایی شد. کلید لایسنس و دسترسی برای شما فعال می‌شود.',
+                ]);
+            }
+
+            $errMsg = $json['errors']['message'] ?? 'تراکنش توسط زرین‌پال تأیید نشد (کد: '.($code ?? 'نامشخص').')';
+        } catch (\Throwable $e) {
+            Log::warning('Zarinpal portal verify failed: '.$e->getMessage());
+            $errMsg = 'خطا در استعلام تاییدیه پرداخت از زرین‌پال. در صورت کسر وجه، تا ۷۲ ساعت به حساب شما بازمی‌گردد.';
+        }
+
+        return view('portal.order-result', [
+            'order' => $order,
+            'success' => false,
+            'title' => 'خطا در تأیید پرداخت',
+            'message' => $errMsg,
         ]);
     }
 
