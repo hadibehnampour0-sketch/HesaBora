@@ -153,15 +153,17 @@ class FinancingService
             $customer = $schedule->contract->customer;
             $customerSubjectId = $customer?->subject_id
                 ?? $customer?->subject?->id
-                ?? Subject::where('company_id', $schedule->company_id)->where('code', config('amir.cust_subject'))->value('id')
+                ?? Subject::where('company_id', $schedule->company_id)->where('id', (int) config('amir.cust_subject'))->value('id')
                 ?? Subject::where('company_id', $schedule->company_id)->value('id')
                 ?? (Subject::first()?->id);
 
             $settlementSubjectId = $receivedSubjectId;
             if (! $settlementSubjectId) {
                 $bankAccount = BankAccount::where('company_id', $schedule->company_id)->whereNotNull('subject_id')->first();
+                $configuredSettlementIds = array_values(array_filter([(int) config('amir.cash'), (int) config('amir.bank')]));
                 $settlementSubjectId = $bankAccount?->subject_id
-                    ?? Subject::where('company_id', $schedule->company_id)->whereIn('code', [config('amir.cash'), config('amir.bank'), '101', '102'])->value('id')
+                    ?? ($configuredSettlementIds ? Subject::where('company_id', $schedule->company_id)->whereIn('id', $configuredSettlementIds)->value('id') : null)
+                    ?? Subject::where('company_id', $schedule->company_id)->whereIn('code', ['101', '102'])->value('id')
                     ?? Subject::where('company_id', $schedule->company_id)->where('id', '!=', $customerSubjectId)->value('id')
                     ?? Subject::where('company_id', $schedule->company_id)->value('id')
                     ?? (Subject::first()?->id);

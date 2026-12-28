@@ -151,7 +151,11 @@ class TrialBalanceService
     {
         $ids = $subject->getAllDescendantIds();
 
-        $query = Transaction::query()->whereIn('transactions.subject_id', $ids)->join('documents', 'documents.id', '=', 'transactions.document_id');
+        $query = Transaction::query()
+            ->whereIn('transactions.subject_id', $ids)
+            ->join('documents', 'documents.id', '=', 'transactions.document_id')
+            ->where('documents.company_id', $subject->company_id)
+            ->whereNotNull('documents.approved_at');
 
         if ($documentNumbers !== null) {
             $query->whereIn('documents.number', $documentNumbers);

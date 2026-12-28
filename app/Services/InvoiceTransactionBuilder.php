@@ -29,7 +29,7 @@ class InvoiceTransactionBuilder
      * - `quantity` (int|float)       : Quantity of the item. Optional, defaults to `1` when omitted.
      * - `unit` (int|float)           : Unit price for the item (required for amount calculations).
      * - `unit_discount` (int|float)  : Discount amount applied to this item line (optional, default `0`). Note: this is treated as an absolute amount for the line.
-     * - `vat` (int|float)           : VAT percentage (e.g. `9` for 9%), or VAT value when `vat_is_value` is true.
+     * - `vat` (int|float)           : VAT percentage (e.g. `10` for 10%), or VAT value when `vat_is_value` is true.
      * - `vat_is_value` (bool)       : When true, treat `vat` as a value instead of a percentage.
      *
      * Example:
@@ -356,8 +356,7 @@ class InvoiceTransactionBuilder
      */
     private function buildReturnBuyItemsTransactions(): void
     {
-        $diff_cog_and_unitPrice = 0;
-        $invoice_items_quantity_on_irrevocable_ancillary_costs = 0;
+        $totalAncillaryDiff = 0.0;
         foreach ($this->items as $item) {
             $resolved = $this->resolveItemable($item);
             if (! $resolved) {
@@ -369,14 +368,14 @@ class InvoiceTransactionBuilder
             $desc = $this->itemDescription($vals['quantity']);
 
             if ($product) {
-                $returnedCost = $this->getReturnedItemCost($product);
-                if ($returnedCost !== $vals['unitPrice']) {
-                    $diff_cog_and_unitPrice += abs($returnedCost - $vals['unitPrice']);
-                    $invoice_items_quantity_on_irrevocable_ancillary_costs += $vals['quantity'];
+                $returnedCost = (float) $this->getReturnedItemCost($product);
+                $lineDiff = round(($returnedCost - (float) $vals['unitPrice']) * (float) $vals['quantity'], 2);
+                if (abs($lineDiff) > 0.005) {
+                    $totalAncillaryDiff += $lineDiff;
                 }
 
-                // Inventory ← credit (decrease)
-                $this->pushTransaction($product->inventory_subject_id, $desc, ($vals['unitPrice'] - $diff_cog_and_unitPrice) * $vals['quantity']);
+                // Inventory ← credit (positive: decrease stock at actual carried cost)
+                $this->pushTransaction($product->inventory_subject_id, $desc, round($returnedCost * (float) $vals['quantity'], 2));
             }
 
             if ($service) {
@@ -385,11 +384,12 @@ class InvoiceTransactionBuilder
             }
         }
 
-        if ($diff_cog_and_unitPrice !== 0) {
+        // Balance entry: Dr Customer (-unitPrice*qty) + Cr Inventory (+returnedCost*qty) + Dr/Cr sundry_cost (-(returnedCost-unitPrice)*qty) == 0
+        if (abs($totalAncillaryDiff) > 0.005) {
             $this->pushTransaction(
                 config('amir.sundry_cost'),
                 __('Irrevocable ancillary cost of').' '.__('Invoice').' '.$this->invoiceType->label().' '.__(' with number ').' '.formatNumber($this->invoiceData['number']),
-                $diff_cog_and_unitPrice * $invoice_items_quantity_on_irrevocable_ancillary_costs
+                round(-$totalAncillaryDiff, 2)
             );
         }
     }

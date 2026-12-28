@@ -68,6 +68,7 @@ class TaxReconciliationService
         $sum = Transaction::query()
             ->join('documents', 'documents.id', '=', 'transactions.document_id')
             ->where('documents.company_id', $companyId)
+            ->whereNotNull('documents.approved_at')
             ->where('transactions.subject_id', $subjectId)
             ->whereBetween('documents.date', [$startDate, $endDate])
             ->sum('transactions.value');

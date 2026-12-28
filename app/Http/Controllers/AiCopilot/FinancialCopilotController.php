@@ -38,7 +38,7 @@ class FinancialCopilotController extends Controller
         }
 
         $companyApiKey = self::getDecryptedApiKey($companyId);
-        $envApiKey = config('services.gemini.api_key') ?? env('GEMINI_API_KEY');
+        $envApiKey = config('services.gemini.api_key');
 
         $activeKey = $companyApiKey ?: $envApiKey;
         $isConfigured = ! empty($activeKey);
@@ -162,7 +162,7 @@ class FinancialCopilotController extends Controller
             'message' => ! empty($key)
                 ? __('کلید هوش مصنوعی اختصاصی شرکت با موفقیت ذخیره شد.')
                 : __('کلید هوش مصنوعی اختصاصی حذف شد و به حالت پیش‌فرض برگردانده شد.'),
-            'is_configured' => ! empty($key) || ! empty(config('services.gemini.api_key') ?? env('GEMINI_API_KEY')),
+            'is_configured' => ! empty($key) || ! empty(config('services.gemini.api_key')),
         ]);
     }
 
@@ -177,7 +177,7 @@ class FinancialCopilotController extends Controller
             $keyToTest = $inputKey;
         } else {
             $keyToTest = self::getDecryptedApiKey($companyId)
-                ?: (config('services.gemini.api_key') ?? env('GEMINI_API_KEY'));
+                ?: config('services.gemini.api_key');
         }
 
         if (empty($keyToTest)) {

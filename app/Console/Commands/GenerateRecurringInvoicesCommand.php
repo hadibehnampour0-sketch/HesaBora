@@ -34,21 +34,21 @@ class GenerateRecurringInvoicesCommand extends Command
             $previous = config('active-company-id');
             config(['active-company-id' => $company->id]);
 
-            $user = $company->users()->first() ?? User::query()->first();
-            if (! $user) {
+            try {
+                $user = $company->users()->first();
+                if (! $user) {
+                    continue;
+                }
+
+                $generated = $service->generateDue($user);
+                $totalGenerated += $generated->count();
+
+                if ($generated->isNotEmpty()) {
+                    $this->info("Company {$company->id} ({$company->name}): generated {$generated->count()} invoice(s).");
+                }
+            } finally {
                 config(['active-company-id' => $previous]);
-
-                continue;
             }
-
-            $generated = $service->generateDue($user);
-            $totalGenerated += $generated->count();
-
-            if ($generated->isNotEmpty()) {
-                $this->info("Company {$company->id} ({$company->name}): generated {$generated->count()} invoice(s).");
-            }
-
-            config(['active-company-id' => $previous]);
         }
 
         $this->info("Done. Total invoices generated: {$totalGenerated}.");

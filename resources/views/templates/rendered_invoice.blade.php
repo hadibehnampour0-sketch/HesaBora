@@ -122,7 +122,7 @@
             }
         }
 
-        {!! preg_replace('/<\s*\/?\s*(style|script)\b[^>]*>?/i', '', $template->custom_css ?? '') !!}
+        {!! preg_replace(['/<\s*\/?\s*(style|script)\b[^>]*>?/i', '/@import\b[^;]*;?/i', '/url\s*\([^)]*\)/i', '/expression\s*\([^)]*\)/i', '/javascript\s*:/i'], '', $template->custom_css ?? '') !!}
     </style>
 </head>
 <body>

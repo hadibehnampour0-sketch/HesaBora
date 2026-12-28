@@ -86,7 +86,12 @@ class FixedAssetService
 
     public function register(array $data, User $user): FixedAsset
     {
-        $companyId = (int) (getActiveCompany() ?: ($data['company_id'] ?? 1));
+        $companyId = (int) (getActiveCompany() ?: ($data['company_id'] ?? 0));
+        if ($companyId <= 0) {
+            throw ValidationException::withMessages([
+                'company_id' => [__('No active company selected for registering this fixed asset.')],
+            ]);
+        }
         $defaults = $this->resolveDefaultSubjects($companyId);
 
         if ((float) ($data['salvage_value'] ?? 0) >= (float) $data['acquisition_cost']) {
@@ -213,12 +218,21 @@ class FixedAssetService
 
     public function deleteMaintenance(FixedAsset $asset, AssetMaintenance $maintenance, User $user): bool
     {
+        PeriodLockGuard::assertMutable($asset->company_id, 'حذف سابقه تعمیر دارایی');
+
         return DB::transaction(function () use ($asset, $maintenance) {
+            $documentId = $maintenance->document_id;
             if ($maintenance->invoice_attachment && Storage::disk('public')->exists($maintenance->invoice_attachment)) {
                 Storage::disk('public')->delete($maintenance->invoice_attachment);
             }
 
-            return $maintenance->delete();
+            $deleted = $maintenance->delete();
+
+            if ($documentId) {
+                DocumentService::deleteDocument((int) $documentId);
+            }
+
+            return $deleted;
         });
     }
 
@@ -234,6 +248,8 @@ class FixedAssetService
 
     public function postDepreciation(FixedAsset $asset, string $periodDate, User $user): FixedAssetDepreciationEntry
     {
+        PeriodLockGuard::assertMutable($asset->company_id, 'ثبت استهلاک دارایی');
+
         return DB::transaction(function () use ($asset, $periodDate, $user) {
             $locked = FixedAsset::query()->lockForUpdate()->findOrFail($asset->id);
 
@@ -243,8 +259,10 @@ class FixedAssetService
                 ]);
             }
 
+            $parsedDate = Carbon::parse($periodDate);
             $alreadyPosted = FixedAssetDepreciationEntry::where('fixed_asset_id', $locked->id)
-                ->whereDate('period_date', $periodDate)
+                ->whereYear('period_date', $parsedDate->year)
+                ->whereMonth('period_date', $parsedDate->month)
                 ->exists();
             if ($alreadyPosted) {
                 throw ValidationException::withMessages([
@@ -260,6 +278,7 @@ class FixedAssetService
             }
 
             $document = DocumentService::createDocument($user, [
+                'company_id' => $locked->company_id,
                 'date' => $periodDate,
                 'title' => __('Depreciation for').' '.$locked->name,
                 'number' => null,
@@ -278,13 +297,64 @@ class FixedAssetService
         });
     }
 
-    public function dispose(FixedAsset $asset, string $date): FixedAsset
+    public function dispose(FixedAsset $asset, string $date, ?float $proceeds = null, ?User $user = null, ?int $settlementSubjectId = null): FixedAsset
     {
-        $asset->update([
-            'status' => FixedAssetStatus::DISPOSED,
-            'disposed_at' => $date,
-        ]);
+        PeriodLockGuard::assertMutable($asset->company_id, 'واگذاری یا اسقاط دارایی ثابت');
 
-        return $asset->fresh();
+        return DB::transaction(function () use ($asset, $date, $proceeds, $user, $settlementSubjectId) {
+            $locked = FixedAsset::query()->lockForUpdate()->findOrFail($asset->id);
+            $effectiveUser = $user ?? auth()->user();
+
+            if ($effectiveUser && $locked->asset_subject_id && $locked->accumulated_depreciation_subject_id) {
+                $cost = round((float) $locked->acquisition_cost, 2);
+                $accumulated = round($this->accumulatedDepreciation($locked), 2);
+                $proceedsAmount = round((float) ($proceeds ?? 0), 2);
+                $gainOrLoss = round($proceedsAmount - ($cost - $accumulated), 2);
+
+                $transactions = [
+                    // Credit Fixed Asset at historical cost (positive in Dakhl)
+                    ['subject_id' => $locked->asset_subject_id, 'desc' => __('Fixed asset disposal').' - '.$locked->name, 'value' => $cost],
+                ];
+
+                if ($accumulated > 0) {
+                    // Debit Accumulated Depreciation (negative in Dakhl)
+                    $transactions[] = ['subject_id' => $locked->accumulated_depreciation_subject_id, 'desc' => __('Reverse accumulated depreciation').' - '.$locked->name, 'value' => -$accumulated];
+                }
+
+                if ($proceedsAmount > 0) {
+                    $defaults = $this->resolveDefaultSubjects($locked->company_id);
+                    $cashSubjectId = $settlementSubjectId ?: $defaults['payment_subject_id'];
+                    // Debit Cash/Bank proceeds
+                    $transactions[] = ['subject_id' => $cashSubjectId, 'desc' => __('Proceeds from fixed asset disposal').' - '.$locked->name, 'value' => -$proceedsAmount];
+                }
+
+                if (abs($gainOrLoss) > 0.005) {
+                    // gain > 0 => credit income (+gain); loss (< 0) => debit expense (-abs(loss) == gainOrLoss!)
+                    $subjectId = $gainOrLoss > 0
+                        ? $this->resolveOrCreateSubject($locked->company_id, 'سود فروش و واگذاری دارایی ثابت', '70201')->id
+                        : $this->resolveOrCreateSubject($locked->company_id, 'زیان فروش و اسقاط دارایی ثابت', '80401')->id;
+                    $transactions[] = [
+                        'subject_id' => $subjectId,
+                        'desc' => ($gainOrLoss > 0 ? __('Gain on asset disposal') : __('Loss on asset disposal')).' - '.$locked->name,
+                        'value' => $gainOrLoss,
+                    ];
+                }
+
+                $document = DocumentService::createDocument($effectiveUser, [
+                    'company_id' => $locked->company_id,
+                    'date' => $date,
+                    'title' => __('Fixed asset disposal').' - '.$locked->name,
+                    'number' => null,
+                ], $transactions);
+                DocumentService::changeDocumentStatus($document, $effectiveUser, 'approved');
+            }
+
+            $locked->update([
+                'status' => FixedAssetStatus::DISPOSED,
+                'disposed_at' => $date,
+            ]);
+
+            return $locked->fresh();
+        });
     }
 }

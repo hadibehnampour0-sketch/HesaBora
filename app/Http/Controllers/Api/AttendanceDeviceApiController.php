@@ -34,8 +34,9 @@ class AttendanceDeviceApiController extends Controller
             ->when(! $token && $sn, fn ($q) => $q->where('serial_number', $sn))
             ->first();
 
-        // Security (D4): Never fall back to arbitrary active device when token/SN missing
-        if (! $device) {
+        // Security (D4): Never fall back to arbitrary active device when token/SN missing,
+        // and reject SN-only requests if the device has a push token configured.
+        if (! $device || (empty($token) && ! empty($device->cloud_push_token))) {
             return response('UNAUTHORIZED_DEVICE', 401)->header('Content-Type', 'text/plain');
         }
 

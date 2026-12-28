@@ -112,14 +112,15 @@ class FixedAssetTest extends TestCase
     {
         $asset = $this->registerAsset(cost: 1200, salvage: 0, months: 12);
 
+        $basePeriod = now()->startOfMonth();
         for ($i = 0; $i < 12; $i++) {
-            $this->service->postDepreciation($asset, now()->addMonths($i)->toDateString(), $this->user);
+            $this->service->postDepreciation($asset, $basePeriod->copy()->addMonths($i)->toDateString(), $this->user);
         }
 
         $this->assertEqualsWithDelta(1200.0, $this->service->accumulatedDepreciation($asset), 0.01);
 
         $this->expectException(ValidationException::class);
-        $this->service->postDepreciation($asset, now()->addMonths(12)->toDateString(), $this->user);
+        $this->service->postDepreciation($asset, $basePeriod->copy()->addMonths(12)->toDateString(), $this->user);
     }
 
     public function test_a_disposed_asset_can_no_longer_be_depreciated(): void

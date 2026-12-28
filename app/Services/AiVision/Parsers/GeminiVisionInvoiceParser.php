@@ -30,7 +30,7 @@ class GeminiVisionInvoiceParser implements InvoiceVisionParserInterface
         }
 
         $companyApiKey = $companyId ? FinancialCopilotController::getDecryptedApiKey($companyId) : null;
-        $apiKey = $companyApiKey ?: (config('services.gemini.api_key') ?? env('GEMINI_API_KEY'));
+        $apiKey = $companyApiKey ?: config('services.gemini.api_key');
 
         if (empty($apiKey) || ! file_exists($absolutePath)) {
             return $this->fallbackParser->parseInvoiceFile($absolutePath, $mimeType);

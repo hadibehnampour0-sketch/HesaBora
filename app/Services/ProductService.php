@@ -264,10 +264,18 @@ class ProductService
 
             if ($invoice->status->isApprovedOrSettled()) {
                 if (in_array($invoice->invoice_type, [InvoiceType::BUY, InvoiceType::RETURN_SELL, InvoiceType::VOID], true)) {
-                    $quantityBefore = max(0.0, $stockQuantity - $quantity);
-                    $stock->average_cost = $stockQuantity > 0
-                        ? (($quantityBefore * (float) $stock->average_cost) + ($quantity * $incomingUnitCost)) / $stockQuantity
-                        : 0;
+                    $quantityBefore = $stockQuantity - $quantity;
+                    if ($quantityBefore <= 0) {
+                        $stock->average_cost = $incomingUnitCost;
+                    } else {
+                        $stock->average_cost = $stockQuantity > 0
+                            ? (($quantityBefore * (float) $stock->average_cost) + ($quantity * $incomingUnitCost)) / $stockQuantity
+                            : 0;
+                    }
+                } elseif ($invoice->invoice_type === InvoiceType::RETURN_BUY) {
+                    if ($stockQuantity <= 0) {
+                        $stock->average_cost = 0;
+                    }
                 } elseif ($stockQuantity <= 0) {
                     $stock->average_cost = 0;
                 }

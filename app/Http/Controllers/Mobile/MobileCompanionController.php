@@ -189,11 +189,12 @@ JS;
 
     public function storeOrder(Request $request): JsonResponse
     {
+        $companyId = (int) getActiveCompany();
         $validated = $request->validate([
-            'customer_id' => ['required', 'integer'],
-            'warehouse_id' => ['required', 'integer'],
+            'customer_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'integer'],
+            'items.*.product_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('products', 'id')->where('company_id', $companyId)],
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'string', 'in:cash,pos,cheque,credit'],
@@ -201,7 +202,6 @@ JS;
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $companyId = getActiveCompany();
         $user = $request->user();
 
         return DB::transaction(function () use ($validated, $user, $companyId) {
@@ -216,7 +216,7 @@ JS;
                 ];
             }, $validated['items']);
 
-            $maxNumber = (Invoice::where('company_id', $companyId)->where('invoice_type', InvoiceType::SELL->value)->max('number') ?? 0) + 1;
+            $maxNumber = (Invoice::withoutGlobalScopes()->where('company_id', $companyId)->where('invoice_type', InvoiceType::SELL->value)->lockForUpdate()->max('number') ?? 0) + 1;
 
             $invoiceData = [
                 'title' => 'فاکتور سفارش همراه - ویزیتور: '.$user->name,
@@ -231,7 +231,8 @@ JS;
 
             $createResult = InvoiceService::createInvoice($user, $invoiceData, $items, true);
             $invoice = $createResult['invoice'];
-            $totalAmount = (float) ($invoice->amount ?? 0) + (float) ($invoice->vat ?? 0) - (float) ($invoice->subtraction ?? 0);
+            // C-08: invoices.amount already includes (+vat - subtraction)
+            $totalAmount = (float) ($invoice->amount ?? 0);
 
             return response()->json([
                 'success' => true,
@@ -304,13 +305,12 @@ JS;
 
     public function recordStockCount(Request $request): JsonResponse
     {
+        $companyId = (int) getActiveCompany();
         $validated = $request->validate([
-            'product_id' => ['required', 'integer'],
-            'warehouse_id' => ['required', 'integer'],
+            'product_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('products', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
             'counted_quantity' => ['required', 'numeric', 'min:0'],
         ]);
-
-        $companyId = getActiveCompany();
 
         $stock = WarehouseProductStock::firstOrNew([
             'warehouse_id' => $validated['warehouse_id'],
@@ -346,7 +346,7 @@ JS;
             ->where('invoice_type', InvoiceType::SELL->value)
             ->where('creator_id', $user->id)
             ->whereDate('date', today())
-            ->sum(DB::raw('COALESCE(amount, 0) + COALESCE(vat, 0) - COALESCE(subtraction, 0)'));
+            ->sum(DB::raw('COALESCE(amount, 0)'));
 
         $settlement = DailySettlement::updateOrCreate([
             'company_id' => $companyId,

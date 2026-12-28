@@ -148,21 +148,28 @@ class PaymentLinkService
                 return PaymentVerificationResult::failure('فاکتور متصل به این لینک یافت نشد.');
             }
 
-            // Find settlement subject
-            $settlementSubjectId = $this->resolveSettlementSubjectId($lockedLink->company_id);
+            $previousCompanyId = config('active-company-id');
+            config(['active-company-id' => $lockedLink->company_id]);
 
-            $user = $systemUser ?? $lockedLink->creator ?? User::first();
-            if (! $user) {
-                return PaymentVerificationResult::failure('کاربر ثبت‌کننده معتبر یافت نشد.');
+            try {
+                // Find settlement subject
+                $settlementSubjectId = $this->resolveSettlementSubjectId($lockedLink->company_id);
+
+                $user = $systemUser ?? $lockedLink->creator;
+                if (! $user) {
+                    return PaymentVerificationResult::failure('کاربر ثبت‌کننده معتبر یافت نشد.');
+                }
+
+                $decision = $this->paymentService->createPayment($user, $invoice, [
+                    'amount' => (float) $lockedLink->amount,
+                    'date' => Carbon::now()->toDateString(),
+                    'subject_id' => $settlementSubjectId,
+                    'reference_number' => $verification->referenceNumber,
+                    'description' => "پرداخت اینترنتی فاکتور شماره {$invoice->number} (کد رهگیری: {$verification->referenceNumber})",
+                ]);
+            } finally {
+                config(['active-company-id' => $previousCompanyId]);
             }
-
-            $decision = $this->paymentService->createPayment($user, $invoice, [
-                'amount' => (float) $lockedLink->amount,
-                'date' => Carbon::now()->toDateString(),
-                'subject_id' => $settlementSubjectId,
-                'reference_number' => $verification->referenceNumber,
-                'description' => "پرداخت اینترنتی فاکتور شماره {$invoice->number} (کد رهگیری: {$verification->referenceNumber})",
-            ]);
 
             if ($decision->hasErrors()) {
                 return PaymentVerificationResult::failure(
@@ -201,7 +208,13 @@ class PaymentLinkService
 
         $subjectIds = $this->paymentService->settlementSubjectIds();
         if (! empty($subjectIds)) {
-            return $subjectIds[0];
+            $scopedId = Subject::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->whereIn('id', $subjectIds)
+                ->value('id');
+            if ($scopedId) {
+                return (int) $scopedId;
+            }
         }
 
         // Fallback: check any subject under bank or cashbook

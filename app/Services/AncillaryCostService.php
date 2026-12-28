@@ -93,7 +93,7 @@ class AncillaryCostService
     {
         $ancillaryCost = null;
         DB::transaction(function () use ($data, &$ancillaryCost) {
-            $nextNumber = self::nextAncillaryCostNumberForUpdate();
+            $nextNumber = self::nextAncillaryCostNumberForUpdate((int) $data['company_id']);
 
             $ancillaryCost = AncillaryCost::create([
                 'number' => $nextNumber,
@@ -114,9 +114,10 @@ class AncillaryCostService
         return $ancillaryCost;
     }
 
-    private static function nextAncillaryCostNumberForUpdate(): int
+    private static function nextAncillaryCostNumberForUpdate(int $companyId): int
     {
         $last = AncillaryCost::withoutGlobalScopes()
+            ->where('company_id', $companyId)
             ->whereNotNull('number')
             ->select('number')
             ->orderByDesc('number')

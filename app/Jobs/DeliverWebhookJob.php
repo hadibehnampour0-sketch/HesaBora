@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -29,9 +30,31 @@ class DeliverWebhookJob implements ShouldQueue
 
     public function handle(): void
     {
-        $delivery = WebhookDelivery::with('webhook')->find($this->webhookDeliveryId);
+        $delivery = DB::transaction(function () {
+            $row = WebhookDelivery::with('webhook')->lockForUpdate()->find($this->webhookDeliveryId);
+            if (! $row || ! $row->webhook || $row->status === 'delivered' || $row->attempt_count >= self::MAX_ATTEMPTS) {
+                return null;
+            }
+            $row->attempt_count += 1;
+            $row->save();
+
+            return $row;
+        });
 
         if (! $delivery || ! $delivery->webhook) {
+            return;
+        }
+
+        try {
+            WebhookService::assertSafeUrl($delivery->webhook->url);
+        } catch (\Throwable $e) {
+            $delivery->update([
+                'status' => 'failed',
+                'last_response_status' => null,
+                'last_response_body' => substr($e->getMessage(), 0, 2000),
+                'next_retry_at' => null,
+            ]);
+
             return;
         }
 
@@ -39,8 +62,6 @@ class DeliverWebhookJob implements ShouldQueue
             'event' => $delivery->event_type,
             'payload' => $delivery->payload,
         ]);
-
-        $delivery->attempt_count++;
 
         try {
             $response = Http::withHeaders([

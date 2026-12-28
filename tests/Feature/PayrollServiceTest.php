@@ -53,7 +53,7 @@ class PayrollServiceTest extends TestCase
     // insurance rates as in the service
     private const EMP_INS_RATE = 0.07;
 
-    private const EMPLOYER_INS_RATE = 0.20;
+    private const EMPLOYER_INS_RATE = 0.23; // 20% employer + 3% unemployment insurance
 
     private PayrollService $service;
 
@@ -268,12 +268,11 @@ class PayrollServiceTest extends TestCase
 
         $proratedDays = 24; // 26 - 2
         $expectedBase = self::DAILY_WAGE * $proratedDays;
-        $expectedDeduction = self::DAILY_WAGE * 2;
 
         $this->assertEquals($expectedBase, $result['earnings']['base_salary']['amount']);
         $this->assertEquals($proratedDays, $result['prorated_days']);
-        $this->assertArrayHasKey('ABSENCE_DEDUCTION', $result['deductions']);
-        $this->assertEquals($expectedDeduction, $result['deductions']['ABSENCE_DEDUCTION']['amount']);
+        // Absence is already reflected in prorated base_salary; must not double-deduct via ABSENCE_DEDUCTION
+        $this->assertArrayNotHasKey('ABSENCE_DEDUCTION', $result['deductions']);
     }
 
     // -----------------------------------------------------------------------
@@ -575,17 +574,18 @@ class PayrollServiceTest extends TestCase
 
         // 1. Gross Salary = 26 * 600,000 = 15,600,000
         // 2. Employee Insurance = 15,600,000 * 0.07 = 1,092,000
-        // 3. Tax Base = 15,600,000 - 1,092,000 = 14,508,000
-        // 4. Projected Annual Base  = 14,508,000 * 12 = 174,096,000
-        // 5. Progressive Tax = 174,096,000 * 0.10 = 17,409,600
-        // 6. Cumulative Tax Due = (17,409,600 / 12) * 1 = 1,450,800
-        // 7. Income Tax this month = 1,450,800 - 0 = 1,450,800
+        // 3. Article 137 medical exemption = 2/7 of employee insurance = 312,000
+        // 4. Tax Base = 15,600,000 - 312,000 = 15,288,000
+        // 5. Projected Annual Base  = 15,288,000 * 12 = 183,456,000
+        // 6. Progressive Tax = 183,456,000 * 0.10 = 18,345,600
+        // 7. Cumulative Tax Due = (18,345,600 / 12) * 1 = 1,528,800
+        // 8. Income Tax this month = 1,528,800 - 0 = 1,528,800
 
         $taxAmount = $result['income_tax'] ?? $result['deductions']['income_tax']['amount'];
 
         $this->assertArrayHasKey('income_tax', $result['deductions']);
         $this->assertGreaterThan(0, $taxAmount);
-        $this->assertEquals(1450800, $taxAmount);
+        $this->assertEquals(1528800, $taxAmount);
     }
 
     // -----------------------------------------------------------------------
@@ -599,9 +599,10 @@ class PayrollServiceTest extends TestCase
 
         $monthBase = self::DAILY_WAGE * 26; // 15,600,000
         $insuranceMonth1 = $monthBase * 0.07; // 1,092,000
-        $taxBaseMonth1 = $monthBase - $insuranceMonth1; // 14,508,000
-        $taxAmountMonth1 = 1450800;
-        $totalDeductionsMonth1 = $insuranceMonth1 + $taxAmountMonth1; // 2,542,800
+        $taxExemptInsMonth1 = round($insuranceMonth1 * (2 / 7), 2); // 312,000 (Article 137)
+        $taxBaseMonth1 = $monthBase - $taxExemptInsMonth1; // 15,288,000
+        $taxAmountMonth1 = 1528800;
+        $totalDeductionsMonth1 = $insuranceMonth1 + $taxAmountMonth1; // 2,620,800
 
         // Persist a payroll for month 1 manually so month 2 picks it up
         Payroll::withoutGlobalScopes()->create([
@@ -623,18 +624,9 @@ class PayrollServiceTest extends TestCase
         $attendance2 = $this->makeAttendance(['month' => 2, 'work_days' => 26, 'absent_days' => 0]);
         $result = $this->service->calculate($attendance2, $decree, $this->companyId);
 
-        // 1. Month 2 Gross = 15,600,000
-        // 2. Month 2 Employee Insurance = 1,092,000
-        // 3. Month 2 Tax Base = 15,600,000 - 1,092,000 = 14,508,000
-        // 4. Cumulative Tax Base = 14,508,000 (Month 1) + 14,508,000 (Month 2) = 29,016,000
-        // 5. Projected Annual = (29,016,000 / 2) * 12 = 174,096,000
-        // 6. Projected Annual Tax = 174,096,000 * 0.10 = 17,409,600
-        // 7. Cumulative Tax Due = (17,409,600 / 12) * 2 = 2,901,600
-        // 8. Income Tax this month = 2,901,600 - 1,450,800 (Month 1 Paid) = 1,450,800
-
         $taxAmount = $result['income_tax'] ?? $result['deductions']['income_tax']['amount'];
 
-        $this->assertEquals(1450800, $taxAmount);
+        $this->assertEquals(1528800, $taxAmount);
     }
 
     public function test_calculate_excludes_pending_manager_approval_payrolls_from_tax_accumulation(): void
@@ -667,7 +659,7 @@ class PayrollServiceTest extends TestCase
 
         $taxAmount = $result['income_tax'] ?? $result['deductions']['income_tax']['amount'];
 
-        $this->assertEquals(1450800, $taxAmount);
+        $this->assertEquals(1528800, $taxAmount);
     }
 
     // -----------------------------------------------------------------------
@@ -1020,11 +1012,10 @@ class PayrollServiceTest extends TestCase
 
         $result = $this->service->calculate($attendance, $decree, $this->companyId);
 
-        $absence = $result['deductions']['ABSENCE_DEDUCTION'];
-
-        $this->assertEquals(3, $absence['unit_count']);
-        $this->assertEquals(self::DAILY_WAGE, $absence['unit_rate']);
-        $this->assertEquals(self::DAILY_WAGE * 3, $absence['amount']);
+        // Absent days reduce prorated_days (26 -> 23) directly without a duplicate ABSENCE_DEDUCTION line
+        $this->assertEquals(23, $result['prorated_days']);
+        $this->assertEquals(self::DAILY_WAGE * 23, $result['earnings']['base_salary']['amount']);
+        $this->assertArrayNotHasKey('ABSENCE_DEDUCTION', $result['deductions']);
     }
 
     // -----------------------------------------------------------------------
@@ -1096,10 +1087,9 @@ class PayrollServiceTest extends TestCase
             'Total earnings do not match expected sum'
         );
 
-        // Verify deductions contain absence and undertime (plus statutory)
-        $this->assertArrayHasKey('ABSENCE_DEDUCTION', $result['deductions']);
+        // Verify deductions contain undertime (absence is already prorated out of base_salary)
+        $this->assertArrayNotHasKey('ABSENCE_DEDUCTION', $result['deductions']);
         $this->assertArrayHasKey('undertime', $result['deductions']);
-        $this->assertEquals($absenceDeduction, $result['deductions']['ABSENCE_DEDUCTION']['amount']);
         $this->assertEquals($undertime, $result['deductions']['undertime']['amount']);
     }
 

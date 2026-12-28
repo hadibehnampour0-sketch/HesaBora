@@ -88,7 +88,7 @@ class LicenseService
     public function getMachineFingerprintComponents(): array
     {
         $winGuid = PHP_OS_FAMILY === 'Windows'
-            ? (env('COMPUTERNAME', gethostname()) ?: 'WIN-HOST')
+            ? (getenv('COMPUTERNAME') ?: gethostname() ?: 'WIN-HOST')
             : (file_exists('/etc/machine-id') ? trim((string) @file_get_contents('/etc/machine-id')) : 'UNIX-HOST');
 
         return [

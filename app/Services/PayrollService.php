@@ -22,7 +22,7 @@ class PayrollService
 {
     private const EMPLOYEE_INSURANCE_RATE = 0.07;
 
-    private const EMPLOYER_INSURANCE_RATE = 0.20;
+    private const EMPLOYER_INSURANCE_RATE = 0.23; // 20% employer SSO + 3% unemployment insurance (بیمه بیکاری)
 
     private const CODE_CHILD = 'CHILD_ALLOWANCE';
 
@@ -91,12 +91,22 @@ class PayrollService
         $decree->loadMissing('benefits.element');
 
         return DB::transaction(function () use ($attendance, $decree, $companyId) {
-            Payroll::withoutGlobalScopes()
+            $existing = Payroll::withoutGlobalScopes()
                 ->where('company_id', $companyId)
                 ->where('employee_id', $attendance->employee_id)
                 ->where('year', $attendance->year)
                 ->where('month', $attendance->month)
-                ->delete();
+                ->first();
+
+            if ($existing && in_array($existing->status, [PayrollStatus::Approved, PayrollStatus::Paid], true)) {
+                throw ValidationException::withMessages([
+                    'payroll' => [__('Approved or paid payroll cannot be overwritten. Reverse or unapprove it first.')],
+                ]);
+            }
+
+            if ($existing) {
+                $existing->delete();
+            }
 
             $breakdown = $this->calculate($attendance, $decree, $companyId);
 
@@ -111,7 +121,7 @@ class PayrollService
 
         $this->initState($attendance, $decree);
         $this->computeBaseSalary();
-        $this->computeDecreeBenefits($decree);
+        $this->computeDecreeBenefits($decree, $attendance->employee);
         $this->computeDynamicEarnings($attendance);
         $this->computeDynamicDeductions($attendance);
         $this->computeStatutoryDeductions($attendance, $decree, $companyId);
@@ -182,7 +192,7 @@ class PayrollService
         ]);
     }
 
-    private function computeDecreeBenefits(SalaryDecree $decree): void
+    private function computeDecreeBenefits(SalaryDecree $decree, ?\App\Models\Employee $employee = null): void
     {
         foreach ($decree->benefits as $benefit) {
             $element = $benefit->element;
@@ -203,7 +213,7 @@ class PayrollService
             $amount = match ($systemCode) {
                 self::CODE_HOUSING, self::CODE_FOOD => $this->prorateAllowance($raw, $element->calc_type->valueName()),
                 self::CODE_CHILD => $this->proratedDays > 0
-                    ? $raw * ($benefit->element->employee?->children_count ?? 0)
+                    ? $raw * ($employee?->children_count ?? $decree->employee?->children_count ?? 0)
                     : 0.0,
                 default => $raw,
             };
@@ -232,24 +242,8 @@ class PayrollService
     private function computeDynamicDeductions(MonthlyAttendance $attendance): void
     {
         $this->addWageBasedDeduction((int) ($attendance->undertime ?? 0), 'undertime', self::CODE_UNDERTIME);
-
-        if ($this->absentDays > 0) {
-            $amount = $this->absentDays * $this->dailyWage;
-            $element = $this->elements->get(self::CODE_ABSENCE_DEDUCTION);
-
-            $this->addDeduction(self::CODE_ABSENCE_DEDUCTION, [
-                'element_id' => $element?->id,
-                'amount' => $amount,
-                'unit_count' => $this->absentDays,
-                'unit_rate' => $this->dailyWage,
-                'description' => __('Absence deduction (:days days × :rate/day)', [
-                    'days' => $this->absentDays,
-                    'rate' => number_format($this->dailyWage),
-                ]),
-                'is_taxable' => $element?->is_taxable ?? true,
-                'is_insurable' => $element?->is_insurable ?? true,
-            ]);
-        }
+        // C-04: absentDays are already excluded from proratedDays in initState() when computing base salary,
+        // so do not deduct absentDays a second time here.
     }
 
     private function computeStatutoryDeductions(MonthlyAttendance $attendance, SalaryDecree $decree, int $companyId): void
@@ -265,13 +259,20 @@ class PayrollService
                 'unit_count' => null,
                 'unit_rate' => $this->insuranceRate * 100,
                 'description' => __('Employee social insurance'),
-                'is_taxable' => $insuranceElement?->is_taxable ?? true,
+                'is_taxable' => false, // Article 137 2/7 exemption applied explicitly below
                 'is_insurable' => false,
             ]);
         }
 
-        $totalEarnings = array_sum(array_column($this->earnings, 'amount'));
-        $thisMonthTaxBase = max(0.0, $totalEarnings - $this->taxExemptions);
+        // C-06: Only taxable earnings enter the tax base; deduct 2/7 of employee insurance (Article 137 ق.م.م).
+        $taxableEarnings = 0.0;
+        foreach ($this->earnings as $earning) {
+            if ($earning['is_taxable'] ?? true) {
+                $taxableEarnings += (float) $earning['amount'];
+            }
+        }
+        $medicalInsuranceExemption = round($employeeInsurance * (2 / 7), 2);
+        $thisMonthTaxBase = max(0.0, $taxableEarnings - $this->taxExemptions - $medicalInsuranceExemption);
 
         $previousPayrolls = Payroll::withoutGlobalScopes()
             ->where('company_id', $companyId)
@@ -279,7 +280,6 @@ class PayrollService
             ->where('year', $attendance->year)
             ->where('month', '<', $attendance->month)
             ->whereIn('status', [
-                PayrollStatus::Draft->value,
                 PayrollStatus::Approved->value,
                 PayrollStatus::Paid->value,
             ])
@@ -450,7 +450,7 @@ class PayrollService
                 'rate' => number_format($this->hourlyWage),
                 'coeff' => $coeff,
             ]),
-            'is_taxable' => $element?->is_taxable ?? false,
+            'is_taxable' => $element?->is_taxable ?? true,
             'is_insurable' => $element?->is_insurable ?? false,
         ]);
     }
@@ -552,7 +552,7 @@ class PayrollService
     {
         return match ($type) {
             'undertime' => (float) ($this->workShift?->undertime_coefficient ?? 2.0),
-            'friday' => (float) ($this->workShift?->holiday_coefficient ?? 1.5),
+            'friday' => (float) ($this->workShift?->holiday_coefficient ?? 1.4),
             'holiday' => (float) ($this->workShift?->holiday_coefficient ?? 2.0),
             'mission' => (float) ($this->workShift?->mission_coefficient ?? 1.25),
             'overtime' => (float) ($this->workShift?->overtime_coefficient ?? 1.4),

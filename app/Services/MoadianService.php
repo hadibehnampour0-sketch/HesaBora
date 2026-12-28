@@ -171,13 +171,25 @@ class MoadianService
             $isVoid = $this->voidInvoice();
             $refInvoice = Invoice::find($this->invoice->returned_invoice_id);
 
-            $header->irtaxid = $refInvoice->taxID;
+            $header->irtaxid = $refInvoice?->taxID;
             $header->ins = $isVoid ? 3 : 4;
+            $header->inty = match ($this->invoice->customer->type) {
+                CustomerType::INDIVIDUAL => $this->invoice->customer->ecnmcs_code ? 1 : 2,
+                CustomerType::LEGAL_ENTITY => 1,
+                CustomerType::CIVIL_PARTNERSHIP => null,
+                CustomerType::FOREIGN_NATIONAL => null,
+            };
         } elseif ($this->invoice->invoice_type === InvoiceType::VOID) {
             $refInvoice = Invoice::find($this->invoice->returned_invoice_id);
 
             $header->irtaxid = $refInvoice?->taxID;
             $header->ins = 3;
+            $header->inty = match ($this->invoice->customer->type) {
+                CustomerType::INDIVIDUAL => $this->invoice->customer->ecnmcs_code ? 1 : 2,
+                CustomerType::LEGAL_ENTITY => 1,
+                CustomerType::CIVIL_PARTNERSHIP => null,
+                CustomerType::FOREIGN_NATIONAL => null,
+            };
         }
 
         $header->indatim = $timestamp;
@@ -194,16 +206,38 @@ class MoadianService
         $header->tinb = $this->invoice->customer->ecnmcs_code;
         $header->bpc = $this->invoice->customer->postal_code;
 
-        $amount = $this->invoice->amount;
-        $discount = $this->invoice->items->sum('unit_discount');
-        $header->tprdis = $amount + $discount - $this->invoice->vat;
-        $header->tdis = $discount;
-        $header->tadis = $amount - $this->invoice->vat;
-        $header->tvam = $this->invoice->vat;
+        $totalPrdis = 0;
+        $totalDis = 0;
+        $totalVat = 0;
+        foreach ($this->invoice->items as $item) {
+            $linePrdis = (int) round((float) $item->unit_price * (float) $item->quantity);
+            $lineDis = (int) round((float) ($item->unit_discount ?? 0));
+            $totalPrdis += $linePrdis;
+            $totalDis += $lineDis;
+            $totalVat += (int) round((float) ($item->vat ?? 0));
+        }
+        $subtraction = (int) round((float) ($this->invoice->subtraction ?? 0));
+        $totalDis += $subtraction;
+        $totalAdis = max(0, $totalPrdis - $totalDis);
+        $amount = $totalAdis + $totalVat;
+        $paidAmount = (int) round((float) $this->invoice->payments->sum('amount'));
+
+        $header->tprdis = $totalPrdis;
+        $header->tdis = $totalDis;
+        $header->tadis = $totalAdis;
+        $header->tvam = $totalVat;
         $header->todam = 0;
         $header->tbill = $amount;
-        $header->setm = 1;
-        $header->cap = $amount;
+        if ($paidAmount <= 0 && $this->invoice->payments->isNotEmpty()) {
+            $header->setm = 1;
+            $header->cap = $amount;
+        } elseif ($paidAmount >= $amount || $this->invoice->payments->isEmpty()) {
+            $header->setm = 1;
+            $header->cap = $amount;
+        } else {
+            $header->setm = 3;
+            $header->cap = $paidAmount;
+        }
 
         return $header;
     }
@@ -211,19 +245,22 @@ class MoadianService
     private function moadianInvoiceItems(): void
     {
         foreach ($this->invoice->items as $item) {
-            $amountAfterDiscount = $item->unit_price * $item->quantity - $item->discount;
+            $prdis = (int) round((float) $item->unit_price * (float) $item->quantity);
+            $dis = (int) round((float) ($item->unit_discount ?? 0));
+            $amountAfterDiscount = max(0, $prdis - $dis);
+            $vam = (int) round((float) ($item->vat ?? 0));
 
             $body = new InvoiceItem;
             $body->sstid = $item->itemable->sstid;
             $body->sstt = $item->itemable->name;
             $body->am = $item->quantity;
-            $body->fee = $item->unit_price;
-            $body->prdis = $item->unit_price * $item->quantity;
-            $body->dis = $item->unit_discount;
+            $body->fee = (int) round((float) $item->unit_price);
+            $body->prdis = $prdis;
+            $body->dis = $dis;
             $body->adis = $amountAfterDiscount;
-            $body->vra = $amountAfterDiscount > 0 ? ($item->vat / ($amountAfterDiscount)) * 100 : 0.0;
-            $body->vam = $item->vat;
-            $body->tsstam = $item->amount;
+            $body->vra = $amountAfterDiscount > 0 ? round(($vam / $amountAfterDiscount) * 100, 2) : 0.0;
+            $body->vam = $vam;
+            $body->tsstam = $amountAfterDiscount + $vam;
             $this->moadianInvoice->addItem($body);
         }
     }

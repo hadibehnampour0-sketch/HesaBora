@@ -65,9 +65,11 @@ final class InstallController extends Controller
                 'message' => __('جداول پایگاه داده با موفقیت ایجاد و به‌روزرسانی شدند.'),
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Installer migrate failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => __('خطا در اجرای مایگریشن‌ها: ').$e->getMessage(),
+                'message' => __('خطا در اجرای مایگریشن‌ها. لطفاً لاگ‌های سرور را بررسی کنید.'),
             ], 500);
         }
     }
@@ -87,9 +89,11 @@ final class InstallController extends Controller
                 'message' => __('اطلاعات پایه و سطوح دسترسی با موفقیت ثبت شدند.'),
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Installer seed failed: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => __('خطا در بارگذاری اطلاعات پایه: ').$e->getMessage(),
+                'message' => __('خطا در بارگذاری اطلاعات پایه. لطفاً لاگ‌های سرور را بررسی کنید.'),
             ], 500);
         }
     }
@@ -206,7 +210,15 @@ final class InstallController extends Controller
 
     public function isAlreadyInstalled(): bool
     {
-        return file_exists(storage_path('installed'));
+        if (file_exists(storage_path('installed'))) {
+            return true;
+        }
+
+        try {
+            return Schema::hasTable('users') && User::query()->exists();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function lockInstallation(): void

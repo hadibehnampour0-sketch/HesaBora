@@ -449,26 +449,21 @@
                 },
                 getProductVat(productId) {
                     const product = this.products.find(p => p.id == productId);
-                    const productGroup = product.productGroup;
-
-                    if (!product || !productGroup) return 0;
-                    if (product.vat == null) {
-                        return productGroup.vat;
+                    if (!product) return 0;
+                    if (product.vat !== null && product.vat !== undefined) {
+                        return product.vat;
                     }
-                    return product.vat;
+                    const productGroup = product.product_group || product.productGroup;
+                    return productGroup ? (productGroup.vat ?? 0) : 0;
                 },
                 getServiceVat(serviceId) {
                     const service = this.services.find(s => s.id == serviceId);
-                    const serviceGroup = service.serviceGroup;
-
                     if (!service) return 0;
                     if (service.vat !== null && service.vat !== undefined) {
                         return service.vat;
                     }
-                    if (serviceGroup && serviceGroup.vat !== null) {
-                        return serviceGroup.vat;
-                    }
-                    return 0;
+                    const serviceGroup = service.service_group || service.serviceGroup;
+                    return serviceGroup ? (serviceGroup.vat ?? 0) : 0;
                 },
                 calcVatValue(rate, qty, unit, off) {
                     const subtotal = Number(qty) * Number(unit);

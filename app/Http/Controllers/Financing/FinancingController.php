@@ -55,9 +55,10 @@ class FinancingController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $companyId = (int) getActiveCompany();
         $validated = $request->validate([
-            'customer_id' => ['required', 'exists:customers,id'],
-            'plan_id' => ['nullable', 'exists:financing_plans,id'],
+            'customer_id' => ['required', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'plan_id' => ['nullable', \Illuminate\Validation\Rule::exists('financing_plans', 'id')->where('company_id', $companyId)],
             'calculation_method' => ['nullable', 'string', 'in:MARKET_MONTHLY,BANKING_AMORTIZATION'],
             'total_price' => ['required', 'integer', 'min:10000'],
             'down_payment' => ['nullable', 'integer', 'min:0'],

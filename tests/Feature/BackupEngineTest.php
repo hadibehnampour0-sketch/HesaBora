@@ -108,7 +108,8 @@ class BackupEngineTest extends TestCase
 
         $settings = $this->engine->getSettings();
         $this->assertEquals('E:\SafeVault', $settings['local_target_path']);
-        $this->assertEquals('bot-test-token', $settings['telegram_bot_token']);
+        $this->assertStringStartsWith('enc:', $settings['telegram_bot_token']);
+        $this->assertEquals('bot-test-token', \Illuminate\Support\Facades\Crypt::decryptString(substr($settings['telegram_bot_token'], 4)));
     }
 
     public function test_can_restore_from_backup_with_safety_snapshot(): void

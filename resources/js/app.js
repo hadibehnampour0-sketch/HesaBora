@@ -2,11 +2,15 @@ import '@majidh1/jalalidatepicker/dist/jalalidatepicker'
 
 import Alpine from 'alpinejs';
 import { Chart, registerables } from 'chart.js';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
 
 window.Alpine = Alpine;
 
 window.Chart = Chart;
-Chart.register(...registerables);
+Chart.register(...registerables, ChartDataLabels);
+if (Chart.defaults.plugins?.datalabels) {
+    Chart.defaults.plugins.datalabels.display = false;
+}
 Chart.defaults.font.family = 'vazir'
 
 function getChartTheme() {
@@ -218,7 +222,7 @@ if (document.getElementById('lineChart')) {
                     pointBorderWidth: 3,  // ضخامت حاشیه نقاط
                     pointRadius: 5,  // اندازه نقاط
                     pointHoverRadius: 7,  // اندازه نقاط هنگام هاور
-                    lineTension: 0.4,  // مقدار برای نرم کردن گوشه‌های نمودار
+                    tension: 0.4,  // مقدار برای نرم کردن گوشه‌های نمودار
                 }]
             },
             options: {
@@ -369,7 +373,8 @@ if (document.getElementById('midLineChart')) {
 }
 
 if (document.querySelector(".selfSelectBoxContainer")) {
-    const csrf = document.querySelector('meta[name="csrf_token"]').getAttribute("content");
+    const csrfMeta = document.querySelector('meta[name="csrf_token"], meta[name="csrf-token"]');
+    const csrf = csrfMeta ? csrfMeta.getAttribute("content") : "";
     let searchInputs = document.querySelectorAll(".searchInput"),
         resultDivs = document.querySelectorAll(".resultDiv"),
         searchResultDivs = document.querySelectorAll(".searchResultDiv");
@@ -455,7 +460,7 @@ Alpine.store('utils', {
     formatCode(input) {
         if (!input) return '';
         const formatted = input.match(/.{1,3}/g)?.join('/') || input;
-        return ['fa', 'fa_IR'].includes('fa') ? this.convertToFarsi(formatted) : formatted;
+        return this.isPersianLocale() ? this.convertToFarsi(formatted) : formatted;
     },
     isPersianLocale() {
         return (document.documentElement.lang || '').toLowerCase().startsWith('fa');

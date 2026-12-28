@@ -73,8 +73,8 @@ class DocumentReversalService
             'has_invoice' => ! is_null($document->invoice),
             'invoice_id' => $document->invoice?->id,
             'transaction_count' => $document->transactions()->count(),
-            'total_debit' => (float) $document->transactions()->where('value', '>', 0)->sum('value'),
-            'total_credit' => (float) abs($document->transactions()->where('value', '<', 0)->sum('value')),
+            'total_debit' => (float) abs($document->transactions()->where('value', '<', 0)->sum('value')),
+            'total_credit' => (float) $document->transactions()->where('value', '>', 0)->sum('value'),
         ];
 
         // Preview inverted transactions

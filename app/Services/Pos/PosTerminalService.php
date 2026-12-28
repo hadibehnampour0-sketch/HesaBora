@@ -97,33 +97,38 @@ class PosTerminalService
             }
             $resolvedWarehouseId = $warehouse->id;
 
-            // 2. Resolve Customer (Default to walk-in customer if omitted)
+            // 2. Resolve Customer (Default to walk-in customer if omitted; enforce company scope)
             $customerId = $data['customer_id'] ?? null;
-            if (! $customerId) {
+            if ($customerId) {
+                $customer = Customer::withoutGlobalScopes()
+                    ->where('company_id', $companyId)
+                    ->findOrFail((int) $customerId);
+                $customerId = $customer->id;
+            } else {
                 $defaultCustomer = Customer::withoutGlobalScopes()
                     ->where('company_id', $companyId)
                     ->first();
                 $customerId = $defaultCustomer?->id;
             }
 
-            // 3. Validate stock and calculate totals
+            // 3. Validate stock and calculate totals (non-negative discount capped at line gross)
             $totalAmount = 0.0;
             $itemsToCreate = [];
 
             foreach ($itemsData as $row) {
                 $productId = (int) $row['product_id'];
-                $qty = (float) ($row['quantity'] ?? 1);
-                $unitPrice = (float) ($row['price'] ?? 0);
-                $discount = (float) ($row['discount'] ?? 0);
-
-                $product = Product::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($productId);
+                $qty = max(0.01, (float) ($row['quantity'] ?? 1));
+                $product = Product::withoutGlobalScopes()->where('company_id', $companyId)->lockForUpdate()->findOrFail($productId);
+                $unitPrice = max(0.0, (float) ($row['price'] ?? $product->selling_price ?? 0));
+                $grossLine = $qty * $unitPrice;
+                $discount = min($grossLine, max(0.0, (float) ($row['discount'] ?? 0)));
 
                 $available = $this->lockService->getAvailableStock($companyId, $resolvedWarehouseId, $productId, $terminalId);
                 if ($qty > $available) {
                     return PosCheckoutResult::failure("موجودی کالای '{$product->name}' کافی نیست (موجودی آزاد: {$available}).");
                 }
 
-                $rowAmount = max(0.0, ($qty * $unitPrice) - $discount);
+                $rowAmount = round(max(0.0, $grossLine - $discount), 2);
                 $totalAmount += $rowAmount;
 
                 $itemsToCreate[] = [
@@ -135,9 +140,13 @@ class PosTerminalService
                 ];
             }
 
-            // 4. Create Sales Invoice
+            // 4. Create Sales Invoice with row-locked numbering
             $company = Company::find($companyId);
-            $nextNumber = (Invoice::withoutGlobalScopes()->where('company_id', $companyId)->max('number') ?? 1000) + 1;
+            $nextNumber = (Invoice::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->where('invoice_type', InvoiceType::SELL->value)
+                ->lockForUpdate()
+                ->max('number') ?? 1000) + 1;
 
             $invoice = Invoice::create([
                 'company_id' => $companyId,

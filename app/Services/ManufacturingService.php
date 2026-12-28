@@ -69,6 +69,8 @@ class ManufacturingService
 
     public function produce(ProductionRecipe $recipe, float $quantityToProduce, Warehouse $warehouse, User $user, float $laborCost = 0, float $overheadCost = 0): ProductionOrder
     {
+        PeriodLockGuard::assertMutable($warehouse->company_id, 'ثبت تولید');
+
         if ($quantityToProduce <= 0) {
             throw ValidationException::withMessages(['quantity' => [__('The quantity to produce must be greater than zero.')]]);
         }
@@ -153,6 +155,75 @@ class ManufacturingService
             ]);
 
             $order->materials()->createMany($consumedRows);
+
+            // Keep denormalized Product.quantity and average_cost aligned across warehouses
+            foreach ($productIds as $productId) {
+                $totalQty = (float) WarehouseProductStock::where('product_id', $productId)->sum('quantity');
+                $totalValue = (float) WarehouseProductStock::where('product_id', $productId)
+                    ->where('quantity', '>', 0)
+                    ->selectRaw('COALESCE(SUM(quantity * average_cost), 0) as val')
+                    ->value('val');
+                Product::withoutGlobalScopes()->whereKey($productId)->update([
+                    'quantity' => $totalQty,
+                    'average_cost' => $totalQty > 0 ? round($totalValue / $totalQty, 2) : 0,
+                ]);
+            }
+
+            // Post balanced production GL document if inventory/absorption subjects are configured
+            if ($totalCost > 0.005) {
+                $finishedProduct = Product::withoutGlobalScopes()->with('productGroup')->find($recipe->product_id);
+                $finishedSubjectId = (int) ($finishedProduct?->productGroup?->buy_subject_id
+                    ?: $finishedProduct?->productGroup?->inventory_subject_id
+                    ?: config('amir.buy_subject')
+                    ?: 0);
+                $rawSubjectId = (int) ($recipe->items->first()?->product?->productGroup?->buy_subject_id
+                    ?: $recipe->items->first()?->product?->productGroup?->inventory_subject_id
+                    ?: $finishedSubjectId);
+                $absorptionSubjectId = (int) (config('amir.cost') ?: config('amir.sundry_cost') ?: 0);
+
+                $glLines = [];
+                if ($finishedSubjectId > 0) {
+                    // Debit Finished Goods Inventory
+                    $glLines[] = ['subject_id' => $finishedSubjectId, 'desc' => __('Production output').' #'.$order->id, 'value' => -$totalCost];
+
+                    // Credit Raw Material Inventory per material group
+                    $materialCredits = [];
+                    foreach ($recipe->items as $idx => $item) {
+                        $lineCost = (float) ($consumedRows[$idx]['line_cost'] ?? 0);
+                        if ($lineCost <= 0) {
+                            continue;
+                        }
+                        $matSubject = (int) ($item->product?->productGroup?->buy_subject_id
+                            ?: $item->product?->productGroup?->inventory_subject_id
+                            ?: $rawSubjectId);
+                        $materialCredits[$matSubject] = ($materialCredits[$matSubject] ?? 0) + $lineCost;
+                    }
+                    foreach ($materialCredits as $matSubjectId => $creditAmount) {
+                        if ($matSubjectId > 0) {
+                            $glLines[] = ['subject_id' => $matSubjectId, 'desc' => __('Raw materials consumed').' #'.$order->id, 'value' => round($creditAmount, 2)];
+                        }
+                    }
+
+                    $conversionCost = round($laborCost + $overheadCost, 2);
+                    if ($conversionCost > 0 && $absorptionSubjectId > 0) {
+                        $glLines[] = ['subject_id' => $absorptionSubjectId, 'desc' => __('Production labor & overhead applied').' #'.$order->id, 'value' => $conversionCost];
+                    }
+
+                    $netBalance = round(array_sum(array_column($glLines, 'value')), 2);
+                    if (abs($netBalance) <= 0.005 && count($glLines) >= 2) {
+                        $uniqueSubjects = count(array_unique(array_column($glLines, 'subject_id')));
+                        if ($uniqueSubjects >= 2) {
+                            $doc = DocumentService::createDocument($user, [
+                                'company_id' => $warehouse->company_id,
+                                'date' => now()->toDateString(),
+                                'title' => __('Production Order').' #'.$order->id,
+                                'number' => null,
+                            ], $glLines);
+                            DocumentService::changeDocumentStatus($doc, $user, 'approved');
+                        }
+                    }
+                }
+            }
 
             return $order->load('materials.product', 'product', 'warehouse');
         });

@@ -57,7 +57,10 @@ class PaymentService
     public function payableAmount(Invoice $invoice): float
     {
         $ancillaryCostsAmount = $invoice->invoice_type === InvoiceType::BUY
-            ? (float) $invoice->ancillaryCosts()->where('status', InvoiceStatus::APPROVED)->sum('amount')
+            ? (float) $invoice->ancillaryCosts()
+                ->where('status', InvoiceStatus::APPROVED)
+                ->where('customer_id', $invoice->customer_id)
+                ->sum('amount')
             : 0.0;
 
         return (float) $invoice->amount + $ancillaryCostsAmount;
@@ -252,16 +255,18 @@ class PaymentService
             $amount = (float) $data['amount'];
             if ($amount <= 0) {
                 throw ValidationException::withMessages([
-                    'amount' => [__('Payment amount exceeds the remaining balance of the invoice.')],
+                    'amount' => [__('Payment amount must be greater than zero.')],
                 ]);
             }
 
             $date = $data['date'] ?? now()->toDateString();
-            $desc = $data['description'] ?? __('Advance payment received from customer');
+            $direction = ($data['direction'] ?? 'in') === 'out' ? 'out' : 'in';
+            $desc = $data['description'] ?? ($direction === 'out' ? __('Advance payment made to supplier') : __('Advance payment received from customer'));
 
+            $customerSign = $direction === 'out' ? -1 : 1;
             $transactions = [
-                ['subject_id' => $customerSubjectId, 'desc' => $desc, 'value' => $amount],
-                ['subject_id' => $subjectId, 'desc' => $desc, 'value' => -$amount],
+                ['subject_id' => $customerSubjectId, 'desc' => $desc, 'value' => $customerSign * $amount],
+                ['subject_id' => $subjectId, 'desc' => $desc, 'value' => -$customerSign * $amount],
             ];
 
             $document = DocumentService::createDocument($user, [
@@ -291,7 +296,7 @@ class PaymentService
 
     public function unallocatedAmount(Payment $payment): float
     {
-        if ($payment->invoice_id) {
+        if ($payment->invoice_id || $payment->cheque_id) {
             return 0.0;
         }
 
@@ -312,7 +317,7 @@ class PaymentService
         return DB::transaction(function () use ($user, $payment, $allocatable, $amount, $reference) {
             $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
-            PeriodLockGuard::assertMutable($lockedPayment->company_id, 'تخصیص وجه پرداخت');
+            PeriodLockGuard::assertMutable($lockedPayment->resolvedCompanyId(), 'تخصیص وجه پرداخت');
 
             if ($lockedPayment->invoice_id) {
                 throw ValidationException::withMessages([
@@ -374,7 +379,21 @@ class PaymentService
                 ]);
             }
 
-            $allocation = $this->allocate($user, $payment, $invoice, $amount, $reference);
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            $paymentCompanyId = $lockedPayment->resolvedCompanyId();
+            if ($paymentCompanyId !== null && (int) $paymentCompanyId !== (int) $invoice->company_id) {
+                throw ValidationException::withMessages([
+                    'payment' => [__('The selected payment belongs to a different company than this invoice.')],
+                ]);
+            }
+
+            if ($lockedPayment->payer_id && $invoice->customer_id && (int) $lockedPayment->payer_id !== (int) $invoice->customer_id) {
+                throw ValidationException::withMessages([
+                    'payment' => [__('The selected payment belongs to a different customer than this invoice.')],
+                ]);
+            }
+
+            $allocation = $this->allocate($user, $lockedPayment, $invoice, $amount, $reference);
             $this->syncInvoiceStatus($invoice);
 
             return $allocation;
@@ -485,6 +504,8 @@ class PaymentService
 
     public function removePaymentDocument(Payment $payment): void
     {
+        PeriodLockGuard::assertMutable($payment->resolvedCompanyId(), 'حذف سند پرداخت');
+
         DB::transaction(function () use ($payment) {
             if ($payment->cheque_id) {
                 throw ValidationException::withMessages([

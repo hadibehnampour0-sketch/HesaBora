@@ -179,6 +179,8 @@ return [
     |
     */
 
+    'report_row_size' => (int) env('REPORT_ROW_SIZE', 25),
+
     'aliases' => Facade::defaultAliases()->merge([
         // 'Example' => App\Facades\Example::class,
     ])->toArray(),

@@ -43,7 +43,7 @@
                 </span>
             </div>
             <div class="flex items-center gap-4 text-[11px] sm:text-xs">
-                <a href="tel:02188884422" class="hover:text-amber-200 transition flex items-center gap-1.5">
+                <a href="tel:02191000000" class="hover:text-amber-200 transition flex items-center gap-1.5">
                     <span>📞</span>
                     <span>خط ویژه مشاوره و فروش: <span class="font-mono" dir="ltr">۰۲۱-۸۸۸۸۴۴۲۲</span></span>
                 </a>
@@ -175,7 +175,7 @@
                         </ul>
                     </div>
                     <div class="pt-6">
-                        <a href="tel:02188884422" class="btn btn-outline btn-error btn-block rounded-xl font-bold text-xs">سفارش نسخه فروشگاهی</a>
+                        <a href="tel:02191000000" class="btn btn-outline btn-error btn-block rounded-xl font-bold text-xs">سفارش نسخه فروشگاهی</a>
                     </div>
                 </div>
 
@@ -210,7 +210,7 @@
                         </ul>
                     </div>
                     <div class="pt-6">
-                        <a href="tel:02188884422" class="btn btn-error text-white btn-block rounded-xl font-bold text-xs shadow-md shadow-red-500/20">سفارش نسخه بازرگانی</a>
+                        <a href="tel:02191000000" class="btn btn-error text-white btn-block rounded-xl font-bold text-xs shadow-md shadow-red-500/20">سفارش نسخه بازرگانی</a>
                     </div>
                 </div>
 
@@ -242,7 +242,7 @@
                         </ul>
                     </div>
                     <div class="pt-6">
-                        <a href="tel:02188884422" class="btn btn-outline btn-error btn-block rounded-xl font-bold text-xs">سفارش نسخه مویرگی</a>
+                        <a href="tel:02191000000" class="btn btn-outline btn-error btn-block rounded-xl font-bold text-xs">سفارش نسخه مویرگی</a>
                     </div>
                 </div>
 
@@ -274,7 +274,7 @@
                         </ul>
                     </div>
                     <div class="pt-6">
-                        <a href="tel:02188884422" class="btn btn-outline btn-error btn-block rounded-xl font-bold text-xs">سفارش نسخه تولیدی</a>
+                        <a href="tel:02191000000" class="btn btn-outline btn-error btn-block rounded-xl font-bold text-xs">سفارش نسخه تولیدی</a>
                     </div>
                 </div>
 
@@ -306,7 +306,7 @@
                         </ul>
                     </div>
                     <div class="pt-6">
-                        <a href="tel:02188884422" class="btn btn-error text-white btn-block rounded-xl font-bold text-xs shadow-md shadow-red-500/20">سفارش نسخه سازمانی</a>
+                        <a href="tel:02191000000" class="btn btn-error text-white btn-block rounded-xl font-bold text-xs shadow-md shadow-red-500/20">سفارش نسخه سازمانی</a>
                     </div>
                 </div>
             </div>
@@ -519,7 +519,7 @@
                     </div>
 
                     <div class="pt-6 space-y-2">
-                        <a href="tel:02188884422" class="btn btn-error text-white btn-block rounded-xl font-bold shadow-md shadow-red-500/25 text-xs hover:scale-105 transition-transform">
+                        <a href="tel:02191000000" class="btn btn-error text-white btn-block rounded-xl font-bold shadow-md shadow-red-500/25 text-xs hover:scale-105 transition-transform">
                             ثبت سفارش تلفنی و دریافت فوری کد
                         </a>
                         <div class="text-[10px] text-center text-base-content/50">فعال‌سازی آنی پس از پرداخت با امضای رمزنگاری‌شده</div>
@@ -586,7 +586,7 @@
                         <p class="text-xs text-base-content/70 leading-relaxed">
                             پاسخگویی سریع کارشناسان در ساعات اداری و ایام حساس اظهارنامه مالیاتی.
                         </p>
-                        <a href="tel:02188884422" class="btn btn-outline btn-error btn-sm rounded-xl font-bold font-mono text-xs flex items-center justify-between" dir="ltr">
+                        <a href="tel:02191000000" class="btn btn-outline btn-error btn-sm rounded-xl font-bold font-mono text-xs flex items-center justify-between" dir="ltr">
                             <span class="font-bold">۰۲۱ - ۹۱۰۰۰۰۰۰</span>
                             <span>📞 تماس مستقیم</span>
                         </a>
@@ -651,7 +651,7 @@
                 <!-- Presenter Showcase Card -->
                 <div class="w-full lg:w-80 shrink-0 bg-gradient-to-br from-red-600 via-rose-600 to-red-700 text-white rounded-3xl p-6 sm:p-7 shadow-xl shadow-red-500/25 flex flex-col items-center justify-between text-center relative overflow-hidden">
                     <div class="relative w-36 h-36 sm:w-40 sm:h-40 rounded-full overflow-hidden border-4 border-white/30 shadow-2xl bg-white/10 shrink-0 mb-4">
-                        <img src="/images/teaser/arash_presenter_cutout.png" alt="مشاور مالی نپتون" class="w-full h-full object-cover object-top filter brightness-105">
+                        <img src="/images/arash_presenter_cutout.png" alt="مشاور مالی نپتون" class="w-full h-full object-cover object-top filter brightness-105">
                     </div>
                     <div class="space-y-2">
                         <span class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-900 font-black text-xs shadow-sm">
@@ -663,7 +663,7 @@
                         </p>
                     </div>
                     <div class="w-full pt-5">
-                        <a href="tel:02188884422" class="btn bg-white hover:bg-amber-100 text-red-700 border-none w-full rounded-2xl font-black text-sm shadow-xl flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95">
+                        <a href="tel:02191000000" class="btn bg-white hover:bg-amber-100 text-red-700 border-none w-full rounded-2xl font-black text-sm shadow-xl flex items-center justify-center gap-2 transition-transform hover:scale-105 active:scale-95">
                             <span>📞</span>
                             <span class="font-mono text-base font-bold" dir="ltr">۰۲۱ - ۹۱۰۰۰۰۰۰</span>
                         </a>

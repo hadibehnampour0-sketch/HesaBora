@@ -40,7 +40,7 @@ class GeminiFinancialChatEngine
         }
 
         $companyApiKey = FinancialCopilotController::getDecryptedApiKey($companyId);
-        $apiKey = $companyApiKey ?: (config('services.gemini.api_key') ?? env('GEMINI_API_KEY'));
+        $apiKey = $companyApiKey ?: config('services.gemini.api_key');
 
         if (empty($apiKey)) {
             return $this->fallbackEngine->answer($companyId, $query);

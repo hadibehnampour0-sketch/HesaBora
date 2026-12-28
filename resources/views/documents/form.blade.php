@@ -156,7 +156,7 @@
             </template>
 
             <button class="flex justify-content gap-4 align-center w-full px-4" id="addTransaction"
-                @click="addTransaction; activeTab = transactions.length;" type="button">
+                @click="addTransaction(); $nextTick(() => { activeTab = transactions.length - 1; });" type="button">
                 <div
                     class="bg-gray-200 max-h-10 min-h-10 hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border-none btn w-full rounded-md btn-active">
                     <span class="text-2xl">+</span>
@@ -195,7 +195,7 @@
     </div>
 </x-card>
 <div class="mt-4 flex gap-2 justify-end">
-    <a href="{{ route('documents.index') }}" type="submit" class="btn btn-default rounded-md dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:hover:bg-slate-600"> {{ __('cancel') }}
+    <a href="{{ route('documents.index') }}" class="btn btn-default rounded-md dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:hover:bg-slate-600"> {{ __('cancel') }}
     </a>
     @if(! $document->exists)
         <button id="submitFormPlus" type="submit" name="submit_action" value="create_new" class="btn btn-default rounded-md dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:hover:bg-slate-600">

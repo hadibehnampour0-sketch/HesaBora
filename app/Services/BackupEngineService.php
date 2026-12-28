@@ -6,6 +6,7 @@ use App\Models\Company;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -59,6 +60,9 @@ class BackupEngineService
     public function saveSettings(array $settings): void
     {
         $merged = array_merge($this->getSettings(), $settings);
+        if (! empty($merged['telegram_bot_token']) && ! str_starts_with((string) $merged['telegram_bot_token'], 'enc:')) {
+            $merged['telegram_bot_token'] = 'enc:'.Crypt::encryptString((string) $merged['telegram_bot_token']);
+        }
         File::put($this->settingsFile, json_encode($merged, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
@@ -129,13 +133,15 @@ class BackupEngineService
         $sizeMb = round(filesize($zipPath) / (1024 * 1024), 2);
         $fileHash = hash_file('sha256', $zipPath);
 
-        // Copy to secondary local / USB flash drive target if configured
-        if (! empty($customTarget) && File::isDirectory($customTarget)) {
+        // Copy to secondary local / USB flash drive target if configured (never into public webroot)
+        $publicRoot = realpath(public_path()) ?: public_path();
+        $resolvedTarget = ! empty($customTarget) ? realpath($customTarget) : false;
+        if ($resolvedTarget && File::isDirectory($resolvedTarget) && ! str_starts_with(strtolower($resolvedTarget), strtolower($publicRoot))) {
             try {
-                $targetFile = rtrim($customTarget, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$filename;
+                $targetFile = rtrim($resolvedTarget, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$filename;
                 File::copy($zipPath, $targetFile);
             } catch (Exception $e) {
-                Log::warning("Could not copy backup to secondary target {$customTarget}: ".$e->getMessage());
+                Log::warning("Could not copy backup to secondary target {$resolvedTarget}: ".$e->getMessage());
             }
         }
 
@@ -302,6 +308,19 @@ class BackupEngineService
             throw new Exception(__('Backup manifest is unreadable or malformed.'));
         }
 
+        // Verify database checksum integrity before restoring
+        $expectedChecksum = $manifest['database_checksum'] ?? null;
+        $dbEntryName = $manifest['database_file'] ?? null;
+        if (empty($expectedChecksum) || empty($dbEntryName)) {
+            $zip->close();
+            throw new Exception(__('Backup manifest is missing database checksum or entry metadata.'));
+        }
+        $entryBytes = $zip->getFromName((string) $dbEntryName);
+        if ($entryBytes === false || ! hash_equals((string) $expectedChecksum, hash('sha256', $entryBytes))) {
+            $zip->close();
+            throw new Exception(__('Backup database integrity check (SHA-256) failed.'));
+        }
+
         // 1. Take safety snapshot of current system before touching anything
         $safetySnapshot = $this->createEmergencySnapshot();
 
@@ -328,17 +347,27 @@ class BackupEngineService
                 }
             }
 
-            // Restore document files
-            $storagePublic = storage_path('app/public');
+            // Restore document files with strict Zip Slip protection
+            $storagePublic = realpath(storage_path('app/public')) ?: storage_path('app/public');
+            File::ensureDirectoryExists($storagePublic);
             for ($i = 0; $i < $zip->numFiles; $i++) {
-                $name = $zip->getNameIndex($i);
+                $name = str_replace('\\', '/', $zip->getNameIndex($i));
                 if (str_starts_with($name, 'documents/')) {
                     $rel = substr($name, strlen('documents/'));
-                    if (! empty($rel) && ! str_ends_with($rel, '/')) {
-                        $dest = $storagePublic.DIRECTORY_SEPARATOR.$rel;
-                        File::ensureDirectoryExists(dirname($dest));
-                        File::put($dest, $zip->getFromIndex($i));
+                    if (empty($rel) || str_ends_with($rel, '/')) {
+                        continue;
                     }
+                    if (str_contains($rel, '../') || str_contains($rel, '/..') || $rel === '..' || str_starts_with($rel, '/') || preg_match('/^[a-zA-Z]:/', $rel)) {
+                        throw new Exception(__('Security violation: unsafe archive path rejected (:path).', ['path' => $name]));
+                    }
+                    $destDir = dirname($storagePublic.DIRECTORY_SEPARATOR.$rel);
+                    File::ensureDirectoryExists($destDir);
+                    $realDestDir = realpath($destDir);
+                    if (! $realDestDir || ! str_starts_with($realDestDir.DIRECTORY_SEPARATOR, rtrim($storagePublic, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR) && $realDestDir !== $storagePublic) {
+                        throw new Exception(__('Security violation: destination path escapes storage directory.'));
+                    }
+                    $dest = $realDestDir.DIRECTORY_SEPARATOR.basename($rel);
+                    File::put($dest, $zip->getFromIndex($i));
                 }
             }
 
@@ -354,9 +383,15 @@ class BackupEngineService
             ];
         } catch (Exception $e) {
             $zip->close();
-            // Rollback to safety snapshot
-            $this->rollbackEmergencySnapshot($safetySnapshot);
-            throw new Exception(__('Restore failed and system was safely rolled back to pre-restore state. Error: :err', ['err' => $e->getMessage()]));
+            // Rollback to safety snapshot (automatic only on SQLite)
+            $rolledBack = $this->rollbackEmergencySnapshot($safetySnapshot);
+            if ($rolledBack) {
+                throw new Exception(__('Restore failed and system was safely rolled back to pre-restore state. Error: :err', ['err' => $e->getMessage()]));
+            }
+            throw new Exception(__('Restore failed on :driver. Automatic rollback is unavailable on this database driver; inspect logs and restore from a verified dump if needed. Error: :err', [
+                'driver' => DB::connection()->getDriverName(),
+                'err' => $e->getMessage(),
+            ]));
         }
     }
 
@@ -383,21 +418,25 @@ class BackupEngineService
         return $target;
     }
 
-    private function rollbackEmergencySnapshot(string $snapshotPath): void
+    private function rollbackEmergencySnapshot(string $snapshotPath): bool
     {
         if (! File::exists($snapshotPath)) {
-            return;
+            return false;
         }
 
+        $rolledBack = false;
         $driver = DB::connection()->getDriverName();
         if ($driver === 'sqlite') {
             $dbPath = config('database.connections.sqlite.database');
             if ($dbPath && $dbPath !== ':memory:' && File::exists($snapshotPath)) {
                 File::copy($snapshotPath, $dbPath);
+                $rolledBack = true;
             }
         }
 
         Artisan::call('optimize:clear');
+
+        return $rolledBack;
     }
 
     /**
@@ -407,6 +446,13 @@ class BackupEngineService
     {
         $settings = $this->getSettings();
         $token = $settings['telegram_bot_token'] ?? null;
+        if (is_string($token) && str_starts_with($token, 'enc:')) {
+            try {
+                $token = Crypt::decryptString(substr($token, 4));
+            } catch (Exception) {
+                $token = null;
+            }
+        }
         $chatId = $settings['telegram_chat_id'] ?? null;
 
         if (empty($token) || empty($chatId) || ! File::exists($filePath)) {

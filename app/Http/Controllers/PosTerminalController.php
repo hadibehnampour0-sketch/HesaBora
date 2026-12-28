@@ -109,20 +109,25 @@ class PosTerminalController extends Controller
 
     public function checkout(Request $request)
     {
-        $request->validate([
+        abort_unless($request->user()->can('invoices.approve') || $request->user()->isSuperAdmin(), 403);
+
+        $companyId = (int) getActiveCompany();
+        $validated = $request->validate([
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|integer',
+            'items.*.product_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('products', 'id')->where('company_id', $companyId)],
             'items.*.quantity' => 'required|numeric|min:0.01',
             'items.*.price' => 'required|numeric|min:0',
-            'terminal_id' => 'nullable|string',
+            'items.*.discount' => 'nullable|numeric|min:0',
+            'customer_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('warehouses', 'id')->where('company_id', $companyId)],
+            'terminal_id' => 'nullable|string|max:100',
             'open_drawer' => 'nullable|boolean',
         ]);
 
-        $companyId = (int) getActiveCompany();
         $result = $this->posService->fastCheckout(
             user: $request->user(),
             companyId: $companyId,
-            data: $request->all()
+            data: $validated
         );
 
         if (! $result->successful) {

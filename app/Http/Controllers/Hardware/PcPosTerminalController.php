@@ -52,6 +52,7 @@ class PcPosTerminalController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $companyId = (int) getActiveCompany();
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'psp' => ['required', 'string', 'in:behpardakht,saman_kish,sadad,iran_kish,asan_pardakht,pasargad,simulator'],
@@ -62,12 +63,10 @@ class PcPosTerminalController extends Controller
             'baud_rate' => ['nullable', 'integer'],
             'terminal_id' => ['nullable', 'string', 'max:32'],
             'merchant_id' => ['nullable', 'string', 'max:32'],
-            'bank_account_subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
+            'bank_account_subject_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('subjects', 'id')->where('company_id', $companyId)],
             'is_active' => ['nullable', 'boolean'],
             'is_default' => ['nullable', 'boolean'],
         ]);
-
-        $companyId = (int) getActiveCompany();
 
         if (! empty($validated['is_default'])) {
             PosTerminal::where('company_id', $companyId)->update(['is_default' => false]);
@@ -106,7 +105,7 @@ class PcPosTerminalController extends Controller
             'baud_rate' => ['nullable', 'integer'],
             'terminal_id' => ['nullable', 'string', 'max:32'],
             'merchant_id' => ['nullable', 'string', 'max:32'],
-            'bank_account_subject_id' => ['nullable', 'integer', 'exists:subjects,id'],
+            'bank_account_subject_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('subjects', 'id')->where('company_id', $terminal->company_id)],
             'is_active' => ['nullable', 'boolean'],
             'is_default' => ['nullable', 'boolean'],
         ]);

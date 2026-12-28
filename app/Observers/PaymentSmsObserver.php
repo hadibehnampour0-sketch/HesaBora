@@ -8,10 +8,12 @@ use App\Services\Sms\SmsService;
 
 class PaymentSmsObserver
 {
+    public bool $afterCommit = true;
+
     public function created(Payment $payment): void
     {
         // Only notify if payer exists and has phone
-        $payer = $payment->payer ?: Customer::find($payment->payer_id);
+        $payer = $payment->payer ?: Customer::withoutGlobalScopes()->find($payment->payer_id);
         $recipient = $payer?->mobile ?: $payer?->phone;
         if (!$recipient) {
             return;
@@ -29,7 +31,7 @@ class PaymentSmsObserver
             'reference_number' => (string) ($payment->reference_number ?? ''),
         ];
 
-        $companyId = $payment->resolvedCompanyId() ?? $payer?->company_id ?? getActiveCompany();
+        $companyId = $payment->resolvedCompanyId() ?? $payer?->company_id;
         if (!$companyId) {
             return;
         }

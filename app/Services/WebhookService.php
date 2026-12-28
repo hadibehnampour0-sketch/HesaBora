@@ -6,6 +6,7 @@ use App\Jobs\DeliverWebhookJob;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * P6 (API v1 Platform). Pure additive notification layer -- dispatching an
@@ -16,8 +17,41 @@ use Illuminate\Support\Str;
  */
 class WebhookService
 {
+    public static function assertSafeUrl(string $url): void
+    {
+        $parts = parse_url($url);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            throw ValidationException::withMessages([
+                'url' => [__('Webhook URL must use http or https and contain a valid host.')],
+            ]);
+        }
+
+        if (in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0'], true)
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.internal')) {
+            throw ValidationException::withMessages([
+                'url' => [__('Webhook URL cannot target localhost or internal addresses.')],
+            ]);
+        }
+
+        $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            $isPublic = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+            if (! $isPublic) {
+                throw ValidationException::withMessages([
+                    'url' => [__('Webhook URL cannot resolve to a private or reserved IP address.')],
+                ]);
+            }
+        }
+    }
+
     public function register(int $companyId, string $url, array $eventTypes, int $createdBy): Webhook
     {
+        self::assertSafeUrl($url);
+
         return Webhook::create([
             'company_id' => $companyId,
             'url' => $url,

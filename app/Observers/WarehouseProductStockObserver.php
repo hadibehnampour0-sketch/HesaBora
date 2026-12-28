@@ -24,7 +24,7 @@ class WarehouseProductStockObserver
 
         // Cheap early exit: the overwhelming common case (no integration set up at all) never
         // needs to queue a job just to find that out again inside it.
-        if (! IntegrationConnection::where('is_active', true)->exists()) {
+        if (! IntegrationConnection::withoutGlobalScopes()->where('is_active', true)->exists()) {
             return;
         }
 

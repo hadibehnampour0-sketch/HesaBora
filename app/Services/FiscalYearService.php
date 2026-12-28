@@ -21,6 +21,7 @@ use App\Enums\PayrollElementCalcType;
 use App\Enums\PayrollElementCategory;
 use App\Enums\PayrollElementSystemCode;
 use App\Enums\PayrollStatus;
+use App\Enums\PeriodStatus;
 use App\Enums\PersonnelRequestStatus;
 use App\Enums\PersonnelRequestType;
 use App\Enums\SubjectType;
@@ -995,6 +996,7 @@ class FiscalYearService
             $model = match ($type) {
                 'invoice' => Invoice::withoutGlobalScope(FiscalYearScope::class)->find($id),
                 'ancillaryCost' => AncillaryCost::withoutGlobalScope(FiscalYearScope::class)->find($id),
+                default => throw new \InvalidArgumentException("Unsupported sync relation type: {$type}"),
             };
             if ($model?->document_id === null) {
                 continue; // Not approved invoice or ancillary cost
@@ -2802,12 +2804,18 @@ class FiscalYearService
             $errors[] = __('Cannot close fiscal year with draft documents. Please approve or delete all draft documents before closing the year.');
         }
 
-        // $unbalancedDocsCount = Document::where('company_id', $company->id)->has('transactions')
-        //     ->withSum('transactions', 'value')->having('transactions_sum_value', '!=', 0);
+        $unbalancedDocsCount = Document::withoutGlobalScope(FiscalYearScope::class)
+            ->where('company_id', $company->id)
+            ->whereNotNull('approved_at')
+            ->has('transactions')
+            ->withSum('transactions', 'value')
+            ->get()
+            ->filter(fn ($doc) => abs((float) $doc->transactions_sum_value) > 0.005)
+            ->count();
 
-        // if ($unbalancedDocsCount->count() > 0) {
-        //     $errors[] = __('Cannot close fiscal year with unbalanced documents. Please ensure all documents are balanced before closing the year.');
-        // }
+        if ($unbalancedDocsCount > 0) {
+            $errors[] = __('Cannot close fiscal year with unbalanced documents. Please ensure all documents are balanced before closing the year.');
+        }
 
         return $errors;
     }
@@ -2875,7 +2883,16 @@ class FiscalYearService
         }
 
         // Reverse the transactions of closing document to create opening document for the new fiscal year
-        $transactions = $closeDocument->transactions()->get()->map(function ($transaction) use ($user, $subjectMapping, $company) {
+        $closingTransactions = $closeDocument->transactions()->get();
+        $unmappedCount = $closingTransactions
+            ->filter(fn ($transaction) => abs((float) $transaction->value) > 0.005 && ! isset($subjectMapping[$transaction->subject_id]))
+            ->count();
+
+        if ($unmappedCount > 0) {
+            throw new Exception(__('Cannot create opening document because :count closing subject mappings are missing in the new fiscal year.', ['count' => $unmappedCount]));
+        }
+
+        $transactions = $closingTransactions->map(function ($transaction) use ($user, $subjectMapping, $company) {
             return [
                 'subject_id' => $subjectMapping[$transaction->subject_id] ?? null,
                 'value' => -1 * $transaction->value,
@@ -2913,8 +2930,8 @@ class FiscalYearService
         // Temporary accounts are already zeroed out by Step 1 (currentProfitAndLoss),
         // so we only need permanent subjects here.
         $transactions = Transaction::query()
-            ->whereHas('document', fn ($doc) => $doc->where('company_id', $company->id))
-            ->whereHas('subject', fn ($sub) => $sub->where('company_id', $company->id)->where('is_permanent', true))
+            ->whereHas('document', fn ($doc) => $doc->withoutGlobalScope(FiscalYearScope::class)->where('company_id', $company->id)->whereNotNull('approved_at'))
+            ->whereHas('subject', fn ($sub) => $sub->withoutGlobalScope(FiscalYearScope::class)->where('company_id', $company->id)->where('is_permanent', true))
             ->selectRaw('subject_id, SUM(value) as value')
             ->groupBy('subject_id')
             ->havingRaw('SUM(value) != 0')
@@ -2973,6 +2990,17 @@ class FiscalYearService
      */
     public static function closeTemporaryAccounts(Company $company, User $user): Document
     {
+        if ($company->closed_at !== null) {
+            throw new Exception(__('This fiscal year is already closed.'));
+        }
+
+        if ($company->pl_document_id) {
+            $existing = Document::withoutGlobalScope(FiscalYearScope::class)->find($company->pl_document_id);
+            if ($existing) {
+                throw new Exception(__('Step 1 has already been completed.'));
+            }
+        }
+
         $document = DB::transaction(function () use ($company, $user) {
             $doc = self::currentProfitAndLoss($company, $user);
 
@@ -2994,6 +3022,20 @@ class FiscalYearService
      */
     public static function stepThreeCloseAndOpenNewYear(Company $company, User $user): Company
     {
+        $validationErrors = self::validateClosingFiscalYear($company);
+        if (! empty($validationErrors)) {
+            throw new Exception(implode(' ', $validationErrors));
+        }
+
+        if (! $company->pl_document_id) {
+            throw new Exception(__('You must complete Step 1 before closing permanent accounts.'));
+        }
+
+        $incomeSummaryBalance = self::getIncomeSummaryBalance($company);
+        if (abs($incomeSummaryBalance) > 0.005) {
+            throw new Exception(__('The Income Summary account balance must be zero before closing. Current balance: :balance', ['balance' => formatNumber($incomeSummaryBalance)]));
+        }
+
         $newFiscalYear = null;
 
         DB::transaction(function () use ($company, $user, &$newFiscalYear) {
@@ -3002,6 +3044,7 @@ class FiscalYearService
             $company->closing_document_id = $closeDocument->id;
             $company->closed_at = now();
             $company->closed_by = $user->id;
+            $company->period_status = PeriodStatus::CLOSED;
             $company->save();
 
             $newFiscalYear = self::newFiscalYear($company);
@@ -3138,7 +3181,7 @@ class FiscalYearService
             ->where('is_permanent', false)->pluck('id')->toArray();
 
         $transactions = Transaction::query()
-            ->whereHas('document', fn ($document) => $document->where('company_id', $company->id))
+            ->whereHas('document', fn ($document) => $document->withoutGlobalScope(FiscalYearScope::class)->where('company_id', $company->id)->whereNotNull('approved_at'))
             ->whereIn('subject_id', $temporarySubjects)
             ->selectRaw('subject_id, SUM(value) as value')->groupBy('subject_id')
             ->havingRaw('SUM(value) != 0') // Remove zero balances

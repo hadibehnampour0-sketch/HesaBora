@@ -209,7 +209,7 @@
         </div>
 
         <button class="flex justify-content gap-4 align-center w-full px-4" id="addTransaction"
-            @click="addTransaction; activeTab = transactions.length;" type="button">
+            @click="addTransaction(); $nextTick(() => { activeTab = transactions.length - 1; });" type="button">
             <div
                 class="bg-gray-200 max-h-10 min-h-10 hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border-none btn w-full rounded-md btn-active">
                 <span class="text-2xl">+</span>
@@ -271,7 +271,7 @@
     @if ($wizardMode)
         <button type="button" class="btn rounded-md me-auto" @click="step = 2">{{ __('Back') }}</button>
     @endif
-    <a href="{{ route('invoices.index', ['invoice_type' => 'buy']) }}" type="submit"
+    <a href="{{ route('invoices.index', ['invoice_type' => 'buy']) }}"
         class="btn btn-default rounded-md dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:hover:bg-slate-600">{{ __('cancel') }}</a>
     <button id="submitForm" type="submit" class="btn text-white btn-primary rounded-md">{{ __('save') }}
     </button>
@@ -314,13 +314,12 @@
                 },
                 getProductVat(productId) {
                     const product = this.products.find(p => p.id == productId);
-                    const productGroup = product.productGroup;
-
-                    if (!product || !productGroup) return 0;
-                    if (product.vat == null) {
-                        return productGroup.vat;
+                    if (!product) return 0;
+                    if (product.vat !== null && product.vat !== undefined) {
+                        return product.vat;
                     }
-                    return product.vat;
+                    const productGroup = product.product_group || product.productGroup;
+                    return productGroup ? (productGroup.vat ?? 0) : 0;
                 },
                 calcVatValue(rate, qty, unit, off) {
                     const subtotal = Number(qty) * Number(unit);

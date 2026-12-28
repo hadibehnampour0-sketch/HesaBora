@@ -291,7 +291,8 @@ class PosHardwareSuiteTest extends TestCase
         $scanWeighted->assertJsonPath('item.name', 'پنیر تبریز وزنی');
         $scanWeighted->assertJsonPath('item.quantity', 1.25);
 
-        // 3. Checkout endpoint
+        // 3. Checkout endpoint (requires invoices.approve permission)
+        $this->user->givePermissionTo(\Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'invoices.approve']));
         $checkoutResponse = $this->postJson(route('pos.checkout'), [
             'terminal_id' => 'POS-01',
             'open_drawer' => true,

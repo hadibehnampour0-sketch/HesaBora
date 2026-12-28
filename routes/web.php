@@ -15,7 +15,7 @@ use App\Http\Controllers\Trade\TradeExchangeController;
 use Illuminate\Support\Facades\Route;
 
 // Web Installer & First-Run Setup Wizard
-Route::prefix('install')->name('install.')->group(function () {
+Route::prefix('install')->name('install.')->middleware('throttle:15,1')->group(function () {
     Route::get('/', [Controllers\InstallController::class, 'index'])->name('index');
     Route::post('/migrate', [Controllers\InstallController::class, 'migrate'])->name('migrate');
     Route::post('/seed', [Controllers\InstallController::class, 'seed'])->name('seed');
@@ -25,7 +25,7 @@ Route::prefix('install')->name('install.')->group(function () {
 Route::get('/login', [Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [Controllers\Auth\LoginController::class, 'login'])->middleware('throttle:6,1');
 Route::get('/logout', [Controllers\Auth\LoginController::class, 'logout'])->name('logout');
-Route::post('/locale', [Controllers\Auth\LoginController::class, 'locale'])->name('locale');
+Route::post('/locale', [Controllers\Auth\LoginController::class, 'locale'])->middleware('throttle:30,1')->name('locale');
 Route::post('/impersonation/leave', [Controllers\Management\UserController::class, 'leaveImpersonation'])->middleware('auth')->name('impersonation.leave');
 
 // Unauthenticated inbound platform webhook (design doc: the URL token + HMAC signature are its
@@ -34,6 +34,8 @@ Route::post('/integrations/woocommerce/webhook/{token}', [Controllers\Integratio
     ->middleware('throttle:60,1')->name('integrations.woocommerce.webhook');
 Route::post('/integrations/digikala/webhook/{token}', [Controllers\IntegrationWebhookController::class, 'digikala'])
     ->middleware('throttle:60,1')->name('integrations.digikala.webhook');
+Route::post('/management/telephony/webhook', [Controllers\Telephony\TelephonyController::class, 'webhook'])
+    ->middleware('throttle:30,1')->name('telephony.webhook');
 
 // Public Landing, Pricing, Product Capabilities & Online License Ordering Portal
 Route::get('/', function (\Illuminate\Http\Request $request) {
@@ -78,7 +80,7 @@ Route::post('/reset-password', [Controllers\Auth\PasswordResetController::class,
 
 Route::middleware('ensure-feature-enabled:registration')->group(function () {
     Route::get('/register', [Controllers\Auth\RegisterController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register/email', [Controllers\Auth\RegisterController::class, 'registerWithEmail'])->name('register.email');
+    Route::post('/register/email', [Controllers\Auth\RegisterController::class, 'registerWithEmail'])->middleware('throttle:10,1')->name('register.email');
 });
 Route::get('/verify', [Controllers\Auth\RegisterController::class, 'showVerificationNotice'])->middleware('auth')->name('verification.notice');
 Route::post('/verify-otp', [Controllers\Auth\RegisterController::class, 'verifyOtp'])->middleware(['auth', 'throttle:6,1'])->name('verification.otp');
@@ -471,7 +473,6 @@ Route::group(['middleware' => ['auth', 'check-permission', 'ensure-feature-enabl
         // Phase 19.2 (Desktop Caller ID & VoIP Integration - D-110).
         Route::prefix('telephony')->name('telephony.')->group(function () {
             Route::get('/', [TelephonyController::class, 'index'])->name('index');
-            Route::post('webhook', [TelephonyController::class, 'webhook'])->middleware('throttle:30,1')->name('webhook');
             Route::get('lookup', [TelephonyController::class, 'lookup'])->middleware('throttle:30,1')->name('lookup');
             Route::post('logs/{log}/status', [TelephonyController::class, 'updateStatus'])->name('logs.status');
         });

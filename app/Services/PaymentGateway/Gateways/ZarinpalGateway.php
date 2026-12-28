@@ -68,12 +68,14 @@ class ZarinpalGateway implements PaymentGatewayInterface
 
     public function verifyPayment(PaymentLink $link, array $callbackData): PaymentVerificationResult
     {
-        $authority = $callbackData['Authority'] ?? $callbackData['authority'] ?? $link->gateway_token;
+        $storedAuthority = trim((string) $link->gateway_token);
+        $providedAuthority = trim((string) ($callbackData['Authority'] ?? $callbackData['authority'] ?? ''));
         $status = $callbackData['Status'] ?? $callbackData['status'] ?? null;
 
-        if ($status !== 'OK') {
-            return PaymentVerificationResult::failure('تراکنش توسط کاربر لغو شد.', $callbackData);
+        if ($status !== 'OK' || $storedAuthority === '' || $providedAuthority === '' || ! hash_equals($storedAuthority, $providedAuthority)) {
+            return PaymentVerificationResult::failure('تراکنش توسط کاربر لغو شد یا شناسه پرداخت با لینک مطابقت ندارد.', $callbackData);
         }
+        $authority = $storedAuthority;
 
         $baseUrl = $this->isSandbox
             ? 'https://sandbox.zarinpal.com/pg/v4/payment/verify.json'

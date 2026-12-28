@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\NumberingController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\V1\AttendanceLogController as V1AttendanceLogController;
+use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
 use App\Http\Controllers\Api\V1\CompanyController as V1CompanyController;
 use App\Http\Controllers\Api\V1\DocumentController as V1DocumentController;
 use App\Http\Controllers\Api\V1\EmployeeController as V1EmployeeController;
@@ -88,7 +89,13 @@ Route::prefix('companies/{company}')->middleware(['auth:sanctum', 'api-company']
 // already scoped for e.g. `companies.index` works on both versions, since
 // scoping is a Spatie-permission concept, not a URL-version concept.
 Route::prefix('v1')->name('api.v1.')->group(function () {
+    Route::post('auth/login', [V1AuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('auth.login');
+
     Route::middleware(['auth:sanctum'])->group(function () {
+        Route::post('auth/logout', [V1AuthController::class, 'logout'])
+            ->name('auth.logout');
         Route::get('companies', [V1CompanyController::class, 'index'])
             ->middleware('check-permission:companies.index')
             ->name('companies.index');

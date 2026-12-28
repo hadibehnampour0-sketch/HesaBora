@@ -50,7 +50,7 @@ class UpdateService
         $current = $this->getCurrentVersion();
         $targetVersion = '2.6.0'; // Target available stable release
 
-        $serverUrl = env('UPDATE_SERVER_URL', config('app.update_server_url'));
+        $serverUrl = config('app.update_server_url');
         if (! empty($serverUrl)) {
             try {
                 $response = Http::timeout(4)->get(rtrim($serverUrl, '/').'/version.json');

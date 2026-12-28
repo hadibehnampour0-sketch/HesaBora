@@ -42,4 +42,8 @@ return [
         'currency' => env('ZARINPAL_CURRENCY', 'IRT'),
     ],
 
+    'telephony' => [
+        'webhook_secret' => env('TELEPHONY_WEBHOOK_SECRET', ''),
+    ],
+
 ];

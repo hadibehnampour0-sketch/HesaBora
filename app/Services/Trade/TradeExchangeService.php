@@ -9,6 +9,7 @@ use App\Models\TradeExchange;
 use App\Models\TradeExchangeItem;
 use App\Models\User;
 use App\Services\DocumentService;
+use App\Services\PeriodLockGuard;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -70,6 +71,10 @@ class TradeExchangeService
             throw new InvalidArgumentException("جهت جابجایی نامعتبر است؛ فقط 'out' (داده شده) یا 'in' (گرفته شده) مجاز است.");
         }
 
+        if (! $exchange->isOpen()) {
+            throw new InvalidArgumentException('این تهاتر قبلاً تسویه یا بسته شده است و امکان افزودن قلم جدید وجود ندارد.');
+        }
+
         if ($quantity <= 0) {
             throw new InvalidArgumentException('تعداد جابجایی کالا باید بزرگتر از صفر باشد.');
         }
@@ -106,6 +111,10 @@ class TradeExchangeService
             throw new InvalidArgumentException('تعداد مرجوعی باید مثبت باشد.');
         }
 
+        if (! $item->exchange?->isOpen()) {
+            throw new InvalidArgumentException('این تهاتر قبلاً تسویه یا بسته شده است و امکان ثبت مرجوعی وجود ندارد.');
+        }
+
         $newReturned = $item->returned_quantity + $returnedQty;
         if ($newReturned > $item->quantity) {
             throw new InvalidArgumentException('تعداد مرجوعی نمی‌تواند بیشتر از تعداد کل جابجا شده باشد.');
@@ -129,6 +138,13 @@ class TradeExchangeService
         ?string $notes = null
     ): TradeExchange {
         return DB::transaction(function () use ($exchange, $user, $settlementType, $agreedCashAmount, $notes) {
+            $exchange = TradeExchange::query()->lockForUpdate()->findOrFail($exchange->id);
+            PeriodLockGuard::assertMutable($exchange->company_id, 'تسویه تهاتر کالا');
+
+            if (! $exchange->isOpen()) {
+                throw new InvalidArgumentException('این تهاتر قبلاً تسویه شده است.');
+            }
+
             $summary = $exchange->calculateValuationSummary();
             $netValuation = $agreedCashAmount !== null ? $agreedCashAmount : (float) $summary['net_valuation'];
 
@@ -146,7 +162,7 @@ class TradeExchangeService
                 $customer = $exchange->customer;
                 $customerSubjectId = $customer?->subject_id ?? $customer?->subject?->id;
                 if (! $customerSubjectId) {
-                    $customerSubjectId = (int) (Subject::withoutGlobalScopes()->where('company_id', $exchange->company_id)->where('code', config('amir.cust_subject'))->value('id')
+                    $customerSubjectId = (int) (Subject::withoutGlobalScopes()->where('company_id', $exchange->company_id)->where('id', (int) config('amir.cust_subject'))->value('id')
                         ?? Subject::withoutGlobalScopes()->where('company_id', $exchange->company_id)->value('id')
                         ?? throw new \DomainException(__('حساب طرف حساب برای این شرکت تعریف نشده است.')));
                 }
@@ -164,18 +180,35 @@ class TradeExchangeService
                 }
 
                 $amount = abs($netValuation);
-                $transactions = [
-                    [
-                        'subject_id' => $customerSubjectId,
-                        'desc' => $settlementNotes,
-                        'value' => $netValuation > 0 ? -$amount : $amount,
-                    ],
-                    [
-                        'subject_id' => $counterpartSubjectId,
-                        'desc' => $settlementNotes,
-                        'value' => $netValuation > 0 ? $amount : -$amount,
-                    ],
-                ];
+                if ($settlementType === 'cash') {
+                    // Cash settlement: netValuation > 0 means counterparty paid us cash => Dr Cash (-), Cr Customer (+)
+                    $transactions = [
+                        [
+                            'subject_id' => $counterpartSubjectId,
+                            'desc' => $settlementNotes,
+                            'value' => $netValuation > 0 ? -$amount : $amount,
+                        ],
+                        [
+                            'subject_id' => $customerSubjectId,
+                            'desc' => $settlementNotes,
+                            'value' => $netValuation > 0 ? $amount : -$amount,
+                        ],
+                    ];
+                } else {
+                    // Ledger settlement: netValuation > 0 means counterparty owes us => Dr Customer (-), Cr Income (+)
+                    $transactions = [
+                        [
+                            'subject_id' => $customerSubjectId,
+                            'desc' => $settlementNotes,
+                            'value' => $netValuation > 0 ? -$amount : $amount,
+                        ],
+                        [
+                            'subject_id' => $counterpartSubjectId,
+                            'desc' => $settlementNotes,
+                            'value' => $netValuation > 0 ? $amount : -$amount,
+                        ],
+                    ];
+                }
 
                 $document = DocumentService::createDocument($user, [
                     'date' => now()->toDateString(),

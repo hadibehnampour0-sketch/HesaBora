@@ -86,7 +86,9 @@ class CostOfGoodsService
             $ancillaryCosts = $isReturnBuy ? $invoice->getReturnedInvoice()?->ancillaryCosts : $inputs['ancillaryCosts'];
 
             $sumAncillaryCosts = self::sumApprovedAncillaryCostsForProduct($ancillaryCosts, $product->id);
-            $ancillaryCostsValue = $isReturnBuy ? ($sumAncillaryCosts / $invoiceItem->quantity_at) * $newQuantity : $sumAncillaryCosts;
+            $ancillaryCostsValue = ($isReturnBuy && (float) $invoiceItem->quantity_at > 0)
+                ? ($sumAncillaryCosts / (float) $invoiceItem->quantity_at) * $newQuantity
+                : ($isReturnBuy ? 0.0 : $sumAncillaryCosts);
 
             $totalCosts = $baseCost;
             $totalCosts += $ancillaryCostsValue;
@@ -257,14 +259,23 @@ class CostOfGoodsService
         $products = Product::whereIn('id', $productIds)->get();
 
         foreach ($products as $product) {
-            $lastInvoiceItem = InvoiceItem::whereHas('invoice', function ($query) use ($invoice, $product) {
-                $query->whereIn('invoice_type', [InvoiceType::BUY, InvoiceType::RETURN_SELL, InvoiceType::RETURN_BUY, InvoiceType::VOID])
-                    ->where('date', '<', $invoice->date)
-                    ->whereHas('items', function ($q) use ($product) {
-                        $q->where('itemable_type', Product::class)
-                            ->where('itemable_id', $product->id);
-                    })->orderByDesc('date');
-            })->first();
+            $lastInvoiceItem = InvoiceItem::query()
+                ->select('invoice_items.*')
+                ->join('invoices', 'invoices.id', '=', 'invoice_items.invoice_id')
+                ->where('invoice_items.itemable_type', Product::class)
+                ->where('invoice_items.itemable_id', $product->id)
+                ->where('invoices.company_id', $invoice->company_id)
+                ->whereIn('invoices.status', array_map(fn ($s) => $s->value ?? $s, InvoiceStatus::approvedOrSettled()))
+                ->whereIn('invoices.invoice_type', [
+                    InvoiceType::BUY->value,
+                    InvoiceType::RETURN_SELL->value,
+                    InvoiceType::RETURN_BUY->value,
+                    InvoiceType::VOID->value,
+                ])
+                ->where('invoices.date', '<', $invoice->date)
+                ->orderByDesc('invoices.date')
+                ->orderByDesc('invoices.id')
+                ->first();
 
             $product->average_cost = $lastInvoiceItem ? $lastInvoiceItem->cog_after : 0;
             $product->save();
@@ -279,8 +290,9 @@ class CostOfGoodsService
         $sellingPrice = (float) $invoiceItem->unit_price;
         $cost = (float) ($invoiceItem->cog_after ?? 0);
         $quantity = (float) $invoiceItem->quantity;
+        $discount = (float) ($invoiceItem->unit_discount ?? 0);
 
-        return ($sellingPrice - $cost) * $quantity;
+        return (($sellingPrice - $cost) * $quantity) - $discount;
     }
 
     /**
@@ -306,7 +318,7 @@ class CostOfGoodsService
             ->whereIn('status', InvoiceStatus::approvedOrSettled())
             ->whereIn('invoice_type', $allowedInvoiceTypes)
             ->whereHas('items', fn ($query) => $query->where('itemable_id', $productId)
-                                                                            && $query->where('itemable_type', Product::class))
+                ->where('itemable_type', Product::class))
             ->orderByDesc('number')->first();
     }
 }

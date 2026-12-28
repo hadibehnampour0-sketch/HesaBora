@@ -151,7 +151,7 @@ class MarketIntelligenceService
                 try {
                     $apiKey = Crypt::decryptString($rawKey);
                 } catch (\Throwable) {
-                    $apiKey = $rawKey; // fallback
+                    $apiKey = '';
                 }
             }
         }

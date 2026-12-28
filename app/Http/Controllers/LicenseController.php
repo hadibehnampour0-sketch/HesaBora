@@ -448,17 +448,19 @@ class LicenseController extends Controller
         }
 
         $status = $request->query('Status');
-        $authority = $request->query('Authority', $order->payment_reference);
+        $storedAuthority = trim((string) $order->payment_reference);
+        $providedAuthority = trim((string) $request->query('Authority', ''));
         $merchantId = trim((string) config('services.zarinpal.merchant_id'));
 
-        if ($status !== 'OK' || ! $authority || $merchantId === '') {
+        if ($status !== 'OK' || $storedAuthority === '' || $providedAuthority === '' || ! hash_equals($storedAuthority, $providedAuthority) || $merchantId === '') {
             return view('portal.order-result', [
                 'order' => $order,
                 'success' => false,
                 'title' => 'پرداخت لغو شد یا ناموفق بود',
-                'message' => 'تراکنش توسط کاربر لغو شد یا تایید نشد. می‌توانید دوباره برای پرداخت اقدام کنید.',
+                'message' => 'تراکنش توسط کاربر لغو شد یا شناسه پرداخت با سفارش مطابقت ندارد. می‌توانید دوباره برای پرداخت اقدام کنید.',
             ]);
         }
+        $authority = $storedAuthority;
 
         $isSandbox = (bool) config('services.zarinpal.sandbox', true);
         $currency = config('services.zarinpal.currency', 'IRT');

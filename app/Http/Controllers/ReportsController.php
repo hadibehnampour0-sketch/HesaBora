@@ -403,7 +403,7 @@ class ReportsController extends Controller
             return $this->streamCsvResponse($transactions, $filename);
         }
 
-        $transactionsChunk = $transactions->chunk(env('REPORT_ROW_SIZE', 25));
+        $transactionsChunk = $transactions->chunk((int) config('app.report_row_size', 25));
 
         if ($request->report_for == 'Journal') {
             return view('reports.journalReport', compact('transactionsChunk', 'subject'));

@@ -32,7 +32,7 @@ class TelephonyController extends Controller
      */
     public function webhook(Request $request): JsonResponse
     {
-        $configuredSecret = (string) config('services.telephony.webhook_secret', env('TELEPHONY_WEBHOOK_SECRET', ''));
+        $configuredSecret = (string) config('services.telephony.webhook_secret', '');
         $providedSecret = (string) ($request->header('X-Telephony-Secret') ?: $request->input('secret', ''));
 
         if ($configuredSecret === '' || ! hash_equals($configuredSecret, $providedSecret)) {

@@ -9,7 +9,7 @@
         </div>
     </div>
     <div class="flex items-center gap-3">
-        <a href="tel:02188884422" class="hidden sm:flex items-center gap-1 text-xs text-red-600 font-bold hover:underline">
+        <a href="tel:02191000000" class="hidden sm:flex items-center gap-1 text-xs text-red-600 font-bold hover:underline">
             <span>📞</span> <span>۰۲۱ - ۹۱۰۰۰۰۰۰</span>
         </a>
         <form method="POST" action="{{ route('locale') }}" class="language-picker__form">

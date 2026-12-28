@@ -67,13 +67,17 @@ class DocumentService
             if (! empty($data['documentable'] ?? null)) {
                 $document->documentable()->associate($data['documentable']);
             }
+            $shouldApprove = ! empty($data['approved_at']) && ! empty($data['approver_id']);
+            // Never persist approved_at before transactions are inserted & balance-checked (C-01).
+            $document->approved_at = null;
             $document->save();
 
-            if (! empty($data['approved_at']) && ! empty($data['approver_id'])) {
-                self::approveDocument($user, $document);
-            }
             foreach ($transactions as $transactionData) {
                 DocumentService::createTransaction($document, $transactionData);
+            }
+
+            if ($shouldApprove) {
+                self::approveDocument($user, $document);
             }
         });
 
@@ -195,11 +199,15 @@ class DocumentService
      */
     public static function updateTransaction(Transaction $transaction, array $data)
     {
+        if ($transaction->document) {
+            PeriodLockGuard::assertMutable($transaction->document->company_id, 'ویرایش ردیف سند حسابداری');
+        }
+
         $validator = Validator::make($data, [
             'subject_id' => 'integer',
             'user_id' => 'integer',
             'desc' => 'string',
-            'value' => 'integer',
+            'value' => 'numeric',
         ]);
 
         if ($validator->fails()) {
@@ -214,6 +222,11 @@ class DocumentService
 
     public static function updateDocumentTransactions(int $documentId, array $transactionsData): void
     {
+        $doc = Document::withoutGlobalScopes()->find($documentId);
+        if ($doc) {
+            PeriodLockGuard::assertMutable($doc->company_id, 'ویرایش ردیف‌های سند حسابداری');
+        }
+
         DB::beginTransaction();
 
         $existingTransactionIds = [];

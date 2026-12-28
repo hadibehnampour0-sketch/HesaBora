@@ -41,7 +41,7 @@
                 <div class="stat-value text-sm">{{ \App\Models\MonthlyAttendance::MONTH_NAMES[$lastMonthlyAttendance->month] ?? $lastMonthlyAttendance->month }}</div>
             </a>
         @else
-            <a href="#" class="stat bg-base-100 shadow rounded-box opacity-50 cursor-not-allowed">
+            <div class="stat bg-base-100 shadow rounded-box opacity-50 cursor-not-allowed" aria-disabled="true">
                 <div class="stat-figure text-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -50,7 +50,7 @@
                 </div>
                 <div class="stat-title">{{ __('Last Monthly Attendances') }}</div>
                 <div class="stat-value text-sm">{{ __('No monthly attendance records found.') }}</div>
-            </a>
+            </div>
         @endisset
 
         @isset($lastPayroll)
@@ -66,7 +66,7 @@
                 <div class="stat-value text-sm">{{ __('Payslips') }} {{ \App\Models\MonthlyAttendance::MONTH_NAMES[$lastPayroll->month] ?? $lastPayroll->month }}</div>
             </a>
         @else
-            <a href="#" class="stat bg-base-100 shadow rounded-box opacity-50 cursor-not-allowed">
+            <div class="stat bg-base-100 shadow rounded-box opacity-50 cursor-not-allowed" aria-disabled="true">
                 <div class="stat-figure text-info">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -75,7 +75,7 @@
                 </div>
                 <div class="stat-title">{{ __('Last payslips') }}</div>
                 <div class="stat-value text-sm">{{ __('No payslips records found.') }}</div>
-            </a>
+            </div>
         @endisset
 
     </div>

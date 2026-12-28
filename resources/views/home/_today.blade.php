@@ -1,4 +1,4 @@
-{{-- Neptune Modern Ultra-Clean FinTech Cockpit (کانسپت اول - سفارشی تیم نپتون (تست)) --}}
+{{-- Neptune Modern Ultra-Clean FinTech Cockpit --}}
 <section x-data="todayDashboard('{{ route('home.today') }}', {{ Js::from($todayData ?? null) }})" x-init="init()" class="space-y-5" aria-labelledby="today-title">
     {{-- Header Bar --}}
     <div class="flex flex-wrap items-center justify-between gap-3 bg-base-100 p-4 rounded-3xl border border-base-300 shadow-xs">
@@ -116,7 +116,7 @@
                         <span>{{ __('اتاق گفتگوی کامل') }}</span>
                     </a>
                     <span class="text-[11px] text-base-content/50 font-mono hidden sm:inline">
-                        {{ __('مالک اثر: تیم نپتون (تست)') }}
+                        {{ __('نپتون ERP') }}
                     </span>
                 </div>
             </div>
@@ -134,7 +134,7 @@
                     </span>
                 </div>
                 <div class="flex items-start gap-2">
-                    <span class="text-cyan-500 font-bold">💎 {{ __('تحلیل انبار و نوسان دلار (D-137):') }}</span>
+                    <span class="text-cyan-500 font-bold">💎 {{ __('تحلیل انبار و نوسان ارز:') }}</span>
                     <span>{{ __('با لحاظ نرخ روز دلار آزاد، بهای جایگزینی کالاهای انبار محاسبه شده و سیستم فروش زیر قیمت روز را کنترل می‌کند.') }}</span>
                 </div>
             </div>
@@ -499,10 +499,10 @@
                         this.charts.sales = new Chart(this.$refs.salesChart, {
                             type: 'bar',
                             data: {
-                                labels: sales.series.map((d) => new Date(d.date).toLocaleDateString(fa ? 'fa-IR' : undefined, { month: 'short', day: 'numeric' })),
+                                labels: (sales?.series || []).map((d) => new Date(d.date).toLocaleDateString(fa ? 'fa-IR' : undefined, { month: 'short', day: 'numeric' })),
                                 datasets: [
-                                    { label: @js(__('فروش')), data: sales.series.map((d) => d.sell), backgroundColor: primary, borderRadius: 8 },
-                                    { label: @js(__('خرید')), data: sales.series.map((d) => d.buy), backgroundColor: accent, borderRadius: 8 },
+                                    { label: @js(__('فروش')), data: (sales?.series || []).map((d) => d.sell), backgroundColor: primary, borderRadius: 8 },
+                                    { label: @js(__('خرید')), data: (sales?.series || []).map((d) => d.buy), backgroundColor: accent, borderRadius: 8 },
                                 ],
                             },
                             options: {

@@ -21,8 +21,8 @@ class DefaultCompany
         if ($request->hasCookie('active-company-id')) {
             $company = Company::find($request->cookie('active-company-id'));
 
-            if (! $company or ! $company->users->contains(auth()->id())) {
-                Cookie::forget('active-company-id');
+            if (! $company || ! $company->users()->whereKey(auth()->id())->exists()) {
+                Cookie::queue(Cookie::forget('active-company-id'));
 
                 config([
                     'active-company-id' => null,

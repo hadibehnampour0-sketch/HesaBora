@@ -195,7 +195,7 @@
         </div>
 
         <button class="flex justify-content gap-4 align-center w-full px-4" id="addTransaction"
-            @click="addTransaction; activeTab = transactions.length;" type="button">
+            @click="addTransaction(); $nextTick(() => { activeTab = transactions.length - 1; });" type="button">
             <div
                 class="bg-gray-200 max-h-10 min-h-10 hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600 border-none btn w-full rounded-md btn-active">
                 <span class="text-2xl">+</span>
@@ -290,16 +290,12 @@
                 },
                 getServiceVat(serviceId) {
                     const service = this.services.find(s => s.id == serviceId);
-                    const serviceGroup = service.service_group;
-
                     if (!service) return 0;
                     if (service.vat !== null && service.vat !== undefined) {
                         return service.vat;
                     }
-                    if (serviceGroup && serviceGroup.vat !== null) {
-                        return serviceGroup.vat;
-                    }
-                    return 0;
+                    const serviceGroup = service.service_group || service.serviceGroup;
+                    return serviceGroup ? (serviceGroup.vat ?? 0) : 0;
                 },
                 calcVatValue(rate, qty, unit, off) {
                     const subtotal = Number(qty) * Number(unit);

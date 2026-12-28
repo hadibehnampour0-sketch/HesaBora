@@ -80,7 +80,7 @@
                                     </a>
                                 </td>
                                 <td class="px-4 py-2 border-r border-gray-300">
-                                    <div class="flex items-center gap-2" style="padding-left: {{ $depth * 12 }}px;">
+                                    <div class="flex items-center gap-2" style="padding-inline-start: {{ $depth * 12 }}px;">
                                         @if ($depth > 0)
                                             <span>-</span>
                                         @endif
@@ -124,7 +124,15 @@
             <div class="flex justify-end mt-4">
                 <form action="{{ route('reports.trial-balance.print') }}" method="get" target="_blank">
                     @foreach(request()->all() as $key => $value)
-                        <x-input name="{{ $key }}" value="{{ $value }}" hidden />
+                        @if(is_array($value))
+                            @foreach($value as $subKey => $subVal)
+                                @if(is_scalar($subVal))
+                                    <x-input name="{{ $key }}[{{ $subKey }}]" value="{{ $subVal }}" hidden />
+                                @endif
+                            @endforeach
+                        @elseif(is_scalar($value))
+                            <x-input name="{{ $key }}" value="{{ $value }}" hidden />
+                        @endif
                     @endforeach
 
                     <button type="submit" class="btn btn-outline">{{ __('Print') }}</button>

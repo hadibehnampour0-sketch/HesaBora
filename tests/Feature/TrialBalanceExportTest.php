@@ -75,7 +75,7 @@ class TrialBalanceExportTest extends TestCase
         $root = Subject::create(['company_id' => $this->company->id, 'code' => '011', 'name' => 'بانک ها', 'parent_id' => null, 'type' => SubjectType::BOTH]);
         $child = Subject::create(['company_id' => $this->company->id, 'code' => '011004', 'name' => 'پاسارگاد', 'parent_id' => $root->id, 'type' => SubjectType::BOTH]);
 
-        $doc = Document::factory()->create(['company_id' => $this->company->id, 'number' => 5, 'date' => '2026-01-10']);
+        $doc = Document::factory()->create(['company_id' => $this->company->id, 'number' => 5, 'date' => '2026-01-10', 'approved_at' => now()]);
         Transaction::create(['document_id' => $doc->id, 'subject_id' => $child->id, 'value' => 1000000, 'user_id' => $this->user->id]);
         Transaction::create(['document_id' => $doc->id, 'subject_id' => $child->id, 'value' => -500000, 'user_id' => $this->user->id]);
 
@@ -94,7 +94,7 @@ class TrialBalanceExportTest extends TestCase
     public function test_trial_balance_export_remain_bed_and_bes_reflect_net_balance(): void
     {
         $root = Subject::create(['company_id' => $this->company->id, 'code' => '011', 'name' => 'بانک', 'parent_id' => null, 'type' => SubjectType::BOTH]);
-        $doc = Document::factory()->create(['company_id' => $this->company->id, 'number' => 3, 'date' => '2026-01-01']);
+        $doc = Document::factory()->create(['company_id' => $this->company->id, 'number' => 3, 'date' => '2026-01-01', 'approved_at' => now()]);
         // Net debit: value=-300 (debit) + value=100 (credit) → net = -200 → RemainBed=200
         Transaction::create(['document_id' => $doc->id, 'subject_id' => $root->id, 'value' => -300, 'user_id' => $this->user->id]);
         Transaction::create(['document_id' => $doc->id, 'subject_id' => $root->id, 'value' => 100, 'user_id' => $this->user->id]);

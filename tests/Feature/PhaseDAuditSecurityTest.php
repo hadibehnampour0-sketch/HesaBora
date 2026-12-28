@@ -75,8 +75,12 @@ class PhaseDAuditSecurityTest extends TestCase
         $response->assertStatus(401);
         $this->assertStringContainsString('UNAUTHORIZED_DEVICE', $response->getContent());
 
-        // Request with valid SN succeeds
-        $responseSuccess = $this->get('/api/attendance/iclock?SN=ZK-DEVICE-001');
+        // Request with SN only on a token-protected device must be rejected (401)
+        $responseSnOnly = $this->get('/api/attendance/iclock?SN=ZK-DEVICE-001');
+        $responseSnOnly->assertStatus(401);
+
+        // Request with valid token succeeds
+        $responseSuccess = $this->get('/api/attendance/iclock?SN=ZK-DEVICE-001&token=SECRET_TOKEN_999');
         $responseSuccess->assertStatus(200);
         $this->assertStringContainsString('ServerVersion', $responseSuccess->getContent());
     }

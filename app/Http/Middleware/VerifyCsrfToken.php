@@ -16,5 +16,6 @@ class VerifyCsrfToken extends Middleware
         // a real platform never has a Dakhl session/CSRF token; the URL token + HMAC signature
         // the adapter itself verifies are its authentication instead.
         'integrations/*/webhook/*',
+        'management/telephony/webhook',
     ];
 }

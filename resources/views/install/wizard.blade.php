@@ -316,7 +316,7 @@
     </main>
 
     <footer class="py-4 border-t border-slate-800/80 text-center text-xs text-slate-400 relative z-10">
-        سیستم مالی و ERP نپتون &bull; نسخه ۲.۶.۰ پایدار &bull; صاحب امتیاز و طراح: تیم نپتون (تست) &bull; تمامی حقوق محفوظ است
+        سیستم مالی و ERP نپتون &bull; نسخه ۲.۶.۰ پایدار &bull; تمامی حقوق محفوظ است
     </footer>
 
     <script>
@@ -333,7 +333,7 @@
                 errorMessage: '',
                 adminForm: {
                     company_name: 'شرکت بازرگانی نپتون',
-                    admin_name: 'تیم نپتون (تست)',
+                    admin_name: 'مدیر سیستم',
                     email: 'admin@neptune.local',
                     password: '',
                     password_confirmation: ''
