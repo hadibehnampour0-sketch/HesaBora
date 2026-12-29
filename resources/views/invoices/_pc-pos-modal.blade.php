@@ -3,6 +3,10 @@
         ->where('is_active', true)
         ->orderByDesc('is_default')
         ->get();
+    $isToman = is_toman_currency();
+    $currencyLabel = $isToman ? __('تومان') : __('ریال');
+    $remainingToman = amount_in_toman($remainingAmount);
+    $remainingRial = amount_in_rial($remainingAmount);
 @endphp
 
 <dialog id="pc_pos_modal" class="modal">
@@ -39,13 +43,13 @@
                     <div class="flex justify-between items-center text-xs">
                         <span class="text-base-content/60">{{ __('مبلغ مانده فاکتور:') }}</span>
                         <span class="font-bold font-mono text-sm text-base-content">
-                            {{ number_format($remainingAmount / 10) }} {{ __('تومان') }}
+                            {{ number_format($remainingToman) }} {{ __('تومان') }}
                         </span>
                     </div>
                     <div class="flex justify-between items-center text-xs">
                         <span class="text-base-content/60">{{ __('معادل ریالی ارسالی به پوز:') }}</span>
                         <span class="font-bold font-mono text-xs text-primary">
-                            {{ number_format($remainingAmount) }} {{ __('ریال') }}
+                            {{ number_format($remainingRial) }} {{ __('ریال') }}
                         </span>
                     </div>
                 </div>

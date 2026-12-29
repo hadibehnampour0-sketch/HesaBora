@@ -92,9 +92,10 @@ class PcPosManager
             'transaction_at' => now(),
         ]);
 
-        // 2. Dispatch to PSP Adapter
+        // 2. Dispatch to PSP Adapter (Iranian Shaparak POS protocols always expect Rials)
         $adapter = $this->resolveAdapter($terminal);
-        $result = $adapter->sendPaymentRequest($terminal, $payableAmount, $traceNumber, array_merge($options, [
+        $rialAmount = amount_in_rial($payableAmount);
+        $result = $adapter->sendPaymentRequest($terminal, $rialAmount, $traceNumber, array_merge($options, [
             'description' => "فاکتور #{$invoice->number}",
         ]));
 

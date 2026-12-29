@@ -1,9 +1,18 @@
+@php
+    $isTomanCurrency = is_toman_currency();
+    $baseUnitLabel = $isTomanCurrency ? 'تومان' : 'ریال';
+    $altUnitLabel = $isTomanCurrency ? 'ریال' : 'تومان';
+    $defaultTotalPrice = $isTomanCurrency ? 10000000 : 100000000;
+    $defaultDownPayment = $isTomanCurrency ? 2000000 : 20000000;
+@endphp
 <x-app-layout :title="__('ثبت قرارداد فروش اقساطی جدید')">
     <x-show-message-bags />
 
     <div class="mx-auto max-w-6xl space-y-6" x-data="{
-        totalPrice: 100000000,
-        downPayment: 20000000,
+        isToman: @js($isTomanCurrency),
+        baseUnit: @js($baseUnitLabel),
+        totalPrice: {{ $defaultTotalPrice }},
+        downPayment: {{ $defaultDownPayment }},
         tenorMonths: 10,
         method: 'MARKET_MONTHLY',
         monthlyRate: 3.5,
@@ -18,16 +27,20 @@
             return Math.max(0, this.totalPrice - this.downPayment);
         },
 
+        toToman(amount) {
+            return this.isToman ? Math.round(amount) : Math.floor(amount / 10);
+        },
+
         get principalToman() {
-            return Math.floor(this.principal / 10);
+            return this.toToman(this.principal);
         },
 
         get totalPriceToman() {
-            return Math.floor(this.totalPrice / 10);
+            return this.toToman(this.totalPrice);
         },
 
         get downPaymentToman() {
-            return Math.floor(this.downPayment / 10);
+            return this.toToman(this.downPayment);
         },
 
         setMonthlyPreset(rate) {
@@ -231,21 +244,25 @@
                     </div>
 
                     <div>
-                        <label class="label text-xs font-semibold">{{ __('مبلغ کل فاکتور / کالا (ریال)') }}</label>
+                        <label class="label text-xs font-semibold">{{ __('مبلغ کل فاکتور / کالا') }} ({{ $baseUnitLabel }})</label>
                         <input type="number" name="total_price" x-model.number="totalPrice" @input="computeLocal()" class="input input-bordered w-full text-left font-mono" dir="ltr" step="10000" required>
+                        @unless($isTomanCurrency)
                         <div class="text-[11px] text-base-content/60 mt-1 flex justify-between">
                             <span>معادل به تومان:</span>
                             <span class="font-bold text-primary font-mono" x-text="Number(totalPriceToman).toLocaleString() + ' تومان'"></span>
                         </div>
+                        @endunless
                     </div>
 
                     <div>
-                        <label class="label text-xs font-semibold">{{ __('مبلغ پیش‌پرداخت نقدی (ریال)') }}</label>
+                        <label class="label text-xs font-semibold">{{ __('مبلغ پیش‌پرداخت نقدی') }} ({{ $baseUnitLabel }})</label>
                         <input type="number" name="down_payment" x-model.number="downPayment" @input="computeLocal()" class="input input-bordered w-full text-left font-mono" dir="ltr" step="10000">
+                        @unless($isTomanCurrency)
                         <div class="text-[11px] text-base-content/60 mt-1 flex justify-between">
                             <span>معادل به تومان:</span>
                             <span class="font-bold text-success font-mono" x-text="Number(downPaymentToman).toLocaleString() + ' تومان'"></span>
                         </div>
+                        @endunless
                     </div>
 
                     <div>
@@ -315,30 +332,30 @@
                     <div class="today-panel space-y-4">
                         <div class="today-panel-title font-bold text-base flex items-center justify-between">
                             <span>{{ __('خلاصه محاسبات لحظه‌ای اقساط') }}</span>
-                            <span class="text-xs text-base-content/60 font-mono">{{ __('واحد: ریال و تومان') }}</span>
+                            <span class="text-xs text-base-content/60 font-mono">{{ __('واحد:') }} {{ $isTomanCurrency ? __('تومان') : __('ریال و تومان') }}</span>
                         </div>
 
                         <template x-if="calculated">
                             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-base-200/70 p-4 rounded-xl border border-base-300">
                                 <div class="bg-base-100 p-3 rounded-lg shadow-sm">
                                     <span class="text-xs text-base-content/60 block">{{ __('اصل تسهیلات:') }}</span>
-                                    <span class="font-bold font-mono text-sm block" x-text="Number(calculated.principal).toLocaleString() + ' ریال'"></span>
-                                    <span class="text-[11px] text-base-content/60 font-mono block mt-0.5" x-text="'(' + Number(Math.floor(calculated.principal / 10)).toLocaleString() + ' تومان)'"></span>
+                                    <span class="font-bold font-mono text-sm block" x-text="Number(calculated.principal).toLocaleString() + ' ' + baseUnit"></span>
+                                    <span x-show="!isToman" class="text-[11px] text-base-content/60 font-mono block mt-0.5" x-text="'(' + Number(toToman(calculated.principal)).toLocaleString() + ' تومان)'"></span>
                                 </div>
                                 <div class="bg-base-100 p-3 rounded-lg shadow-sm">
                                     <span class="text-xs text-base-content/60 block">{{ __('کل کارمزد و سود:') }}</span>
-                                    <span class="font-bold font-mono text-sm text-primary block" x-text="Number(calculated.total_interest).toLocaleString() + ' ریال'"></span>
-                                    <span class="text-[11px] text-primary/70 font-mono block mt-0.5" x-text="'(' + Number(Math.floor(calculated.total_interest / 10)).toLocaleString() + ' تومان)'"></span>
+                                    <span class="font-bold font-mono text-sm text-primary block" x-text="Number(calculated.total_interest).toLocaleString() + ' ' + baseUnit"></span>
+                                    <span x-show="!isToman" class="text-[11px] text-primary/70 font-mono block mt-0.5" x-text="'(' + Number(toToman(calculated.total_interest)).toLocaleString() + ' تومان)'"></span>
                                 </div>
                                 <div class="bg-base-100 p-3 rounded-lg shadow-sm">
                                     <span class="text-xs text-base-content/60 block">{{ __('کل مبلغ قرارداد:') }}</span>
-                                    <span class="font-bold font-mono text-sm text-secondary block" x-text="Number(calculated.total_amount).toLocaleString() + ' ریال'"></span>
-                                    <span class="text-[11px] text-secondary/70 font-mono block mt-0.5" x-text="'(' + Number(Math.floor(calculated.total_amount / 10)).toLocaleString() + ' تومان)'"></span>
+                                    <span class="font-bold font-mono text-sm text-secondary block" x-text="Number(calculated.total_amount).toLocaleString() + ' ' + baseUnit"></span>
+                                    <span x-show="!isToman" class="text-[11px] text-secondary/70 font-mono block mt-0.5" x-text="'(' + Number(toToman(calculated.total_amount)).toLocaleString() + ' تومان)'"></span>
                                 </div>
                                 <div class="bg-base-100 p-3 rounded-lg shadow-sm">
                                     <span class="text-xs text-base-content/60 block">{{ __('مبلغ هر قسط ماهانه:') }}</span>
-                                    <span class="font-bold font-mono text-sm text-success block" x-text="Number(calculated.monthly_installment).toLocaleString() + ' ریال'"></span>
-                                    <span class="text-[11px] text-success/80 font-mono block mt-0.5" x-text="'(' + Number(Math.floor(calculated.monthly_installment / 10)).toLocaleString() + ' تومان)'"></span>
+                                    <span class="font-bold font-mono text-sm text-success block" x-text="Number(calculated.monthly_installment).toLocaleString() + ' ' + baseUnit"></span>
+                                    <span x-show="!isToman" class="text-[11px] text-success/80 font-mono block mt-0.5" x-text="'(' + Number(toToman(calculated.monthly_installment)).toLocaleString() + ' تومان)'"></span>
                                 </div>
                             </div>
                         </template>
@@ -349,10 +366,12 @@
                                 <thead class="bg-base-200/50">
                                     <tr>
                                         <th>{{ __('شماره قسط') }}</th>
-                                        <th>{{ __('سهم اصل (ریال)') }}</th>
-                                        <th>{{ __('سهم سود (ریال)') }}</th>
-                                        <th>{{ __('مبلغ قسط (ریال)') }}</th>
+                                        <th>{{ __('سهم اصل') }} ({{ $baseUnitLabel }})</th>
+                                        <th>{{ __('سهم سود') }} ({{ $baseUnitLabel }})</th>
+                                        <th>{{ __('مبلغ قسط') }} ({{ $baseUnitLabel }})</th>
+                                        @unless($isTomanCurrency)
                                         <th>{{ __('مبلغ قسط (تومان)') }}</th>
+                                        @endunless
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -362,7 +381,9 @@
                                             <td class="font-mono text-xs" x-text="Number(item.principal_portion).toLocaleString()"></td>
                                             <td class="font-mono text-xs text-primary" x-text="Number(item.interest_portion).toLocaleString()"></td>
                                             <td class="font-mono text-xs font-bold" x-text="Number(item.amount).toLocaleString()"></td>
-                                            <td class="font-mono text-xs text-success" x-text="Number(Math.floor(item.amount / 10)).toLocaleString() + ' ت'"></td>
+                                            @unless($isTomanCurrency)
+                                            <td class="font-mono text-xs text-success" x-text="Number(toToman(item.amount)).toLocaleString() + ' ت'"></td>
+                                            @endunless
                                         </tr>
                                     </template>
                                 </tbody>

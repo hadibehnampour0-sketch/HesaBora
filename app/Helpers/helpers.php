@@ -524,3 +524,50 @@ if (! function_exists('gregorian_to_jalali_datetime')) {
         return $dateTime;
     }
 }
+
+if (! function_exists('active_currency_label')) {
+    function active_currency_label(): string
+    {
+        $configured = config('amir.currency');
+        if (is_string($configured) && trim($configured) !== '') {
+            return trim($configured);
+        }
+
+        $companyId = config('active-company-id');
+        if ($companyId) {
+            try {
+                $companyCurrency = Company::query()->whereKey((int) $companyId)->value('currency');
+                if (is_string($companyCurrency) && trim($companyCurrency) !== '') {
+                    return trim($companyCurrency);
+                }
+            } catch (\Throwable) {
+                // Fall back to default label when DB is unavailable
+            }
+        }
+
+        return __('Rial');
+    }
+}
+
+if (! function_exists('is_toman_currency')) {
+    function is_toman_currency(?string $currency = null): bool
+    {
+        $normalized = mb_strtolower(trim($currency ?? active_currency_label()));
+
+        return in_array($normalized, ['تومان', 'toman', 'irt', 'tm'], true);
+    }
+}
+
+if (! function_exists('amount_in_toman')) {
+    function amount_in_toman(float|int $amount, ?string $currency = null): float
+    {
+        return is_toman_currency($currency) ? (float) $amount : floor((float) $amount / 10);
+    }
+}
+
+if (! function_exists('amount_in_rial')) {
+    function amount_in_rial(float|int $amount, ?string $currency = null): float
+    {
+        return is_toman_currency($currency) ? round((float) $amount * 10) : (float) $amount;
+    }
+}

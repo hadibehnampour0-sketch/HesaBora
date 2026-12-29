@@ -239,7 +239,7 @@
 
                         <div class="w-full md:w-96 flex items-center gap-2 bg-slate-950/80 border border-slate-800 rounded-2xl px-3 py-2">
                             <input type="text" placeholder="دستور مالی خود را تایپ یا بیان کنید..." class="bg-transparent text-xs text-white focus:outline-none flex-1" />
-                            <button class="btn btn-xs btn-primary rounded-xl font-bold">ثبت هوشمند</button>
+                            <a href="{{ route('copilot.index') }}" class="btn btn-xs btn-primary rounded-xl font-bold">ثبت هوشمند</a>
                         </div>
                     </div>
                 </div>
@@ -350,7 +350,7 @@
                             </div>
                         </div>
 
-                        <!-- Graphical Mockup Vector Bars -->
+                        <!-- Graphical Vector Bars -->
                         <div class="h-44 flex items-end justify-between gap-3 pt-6 border-b border-slate-800/80 pb-2">
                             <div class="flex-1 flex flex-col items-center gap-1">
                                 <div class="w-full bg-cyan-500/30 rounded-t-xl h-24 hover:bg-cyan-500/50 transition"></div>
@@ -406,9 +406,9 @@
                             </div>
                         </div>
 
-                        <button class="btn btn-sm btn-outline btn-info w-full rounded-xl text-xs font-bold mt-2">
+                        <a href="{{ route('trades.index') }}" class="btn btn-sm btn-outline btn-info w-full rounded-xl text-xs font-bold mt-2">
                             تسویه ریالی یا بازگرداندن کالا
-                        </button>
+                        </a>
                     </div>
 
                 </div>
@@ -424,7 +424,7 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="badge badge-sm badge-success text-white">شماره فاکتور: ۱۴۰۵-۰۸۲</span>
-                        <button class="btn btn-xs btn-primary rounded-xl">پیش‌فاکتور جدید</button>
+                        <a href="{{ route('invoices.create', ['invoice_type' => 'sell']) }}" class="btn btn-xs btn-primary rounded-xl">پیش‌فاکتور جدید</a>
                     </div>
                 </div>
 
@@ -501,10 +501,10 @@
                     </div>
 
                     <div class="flex items-center gap-3 w-full md:w-auto">
-                        <button class="btn btn-outline btn-sm rounded-xl text-xs">ثبت به عنوان پیش‌فاکتور</button>
-                        <button class="btn btn-primary btn-sm rounded-xl text-xs font-bold shadow-lg shadow-primary/30 flex items-center gap-2">
+                        <a href="{{ route('invoices.create', ['invoice_type' => 'sell']) }}" class="btn btn-outline btn-sm rounded-xl text-xs">ثبت به عنوان پیش‌فاکتور</a>
+                        <a href="{{ route('pc-pos.index') }}" class="btn btn-primary btn-sm rounded-xl text-xs font-bold shadow-lg shadow-primary/30 flex items-center gap-2">
                             <span>💳</span> ارسال مبلغ به دستگاه پوز و چاپ فاکتور
-                        </button>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -518,7 +518,7 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <span class="badge badge-sm badge-outline text-emerald-400">سند شماره: ۴۰۲ (متوازن)</span>
-                        <button class="btn btn-xs btn-primary rounded-xl">+ ثبت سند دستی</button>
+                        <a href="{{ route('documents.create') }}" class="btn btn-xs btn-primary rounded-xl">+ ثبت سند دستی</a>
                     </div>
                 </div>
 

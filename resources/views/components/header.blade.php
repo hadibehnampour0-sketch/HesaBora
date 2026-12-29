@@ -49,7 +49,7 @@
                 }
             }
         }">
-            <button tabindex="0" class="btn btn-ghost btn-sm rounded-xl px-2.5 flex items-center gap-1.5 text-xs text-base-content/70 hover:text-base-content" title="{{ __('تغییر پوسته نرم‌افزار') }}">
+            <button type="button" role="button" tabindex="0" class="btn btn-ghost btn-sm rounded-xl px-2.5 flex items-center gap-1.5 text-xs text-base-content/70 hover:text-base-content" title="{{ __('تغییر پوسته نرم‌افزار') }}">
                 <span class="text-sm">🎨</span>
                 <span class="hidden sm:inline font-medium" x-text="current === 'flow' ? 'Google Flow' : (current === 'linear' ? 'Linear' : 'Stripe')"></span>
                 <svg class="w-3 h-3 text-base-content/40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>

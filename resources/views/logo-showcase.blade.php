@@ -32,13 +32,13 @@
         </p>
     </div>
 
-    <!-- Section 1: Photorealistic AI 3D Studio Mockups (Google Flow Concept Renders) -->
+    <!-- Section 1: Photorealistic AI 3D Studio Previews (Google Flow Concept Renders) -->
     <div class="max-w-6xl mx-auto space-y-6">
         <div class="flex items-center justify-between border-b border-slate-800 pb-4">
             <div class="flex items-center gap-3">
                 <span class="text-3xl">🎨</span>
                 <div>
-                    <h2 class="text-xl md:text-2xl font-black text-white">بخش اول: رندرهای استودیویی سه‌بعدی (Google Flow Studio Mockups)</h2>
+                    <h2 class="text-xl md:text-2xl font-black text-white">بخش اول: رندرهای استودیویی سه‌بعدی (Google Flow Studio Previews)</h2>
                     <p class="text-xs text-slate-400 mt-1">طراحی مفهومی در مقیاس استارتاپ‌های بزرگ سیلیکون‌ولی و شرکت‌های پیشروی FinTech</p>
                 </div>
             </div>
@@ -47,7 +47,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-            <!-- Mockup Card 1: Google Flow Fluid Helix Ribbon -->
+            <!-- Concept Card 1: Google Flow Fluid Helix Ribbon -->
             <div class="studio-card bg-slate-900/80 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between group hover:border-cyan-500/50">
                 <div class="relative overflow-hidden bg-slate-950 aspect-video">
                     <img src="/images/dakhl_concept1_flow.jpg" alt="Neptune Google Flow Ribbon Concept" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -70,7 +70,7 @@
                 </div>
             </div>
 
-            <!-- Mockup Card 2: Glassmorphism Prism Minimalist -->
+            <!-- Concept Card 2: Glassmorphism Prism Minimalist -->
             <div class="studio-card bg-slate-900/80 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between group hover:border-indigo-500/50">
                 <div class="relative overflow-hidden bg-slate-950 aspect-video">
                     <img src="/images/dakhl_concept2_prism.jpg" alt="Neptune Glass Prism Concept" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -93,7 +93,7 @@
                 </div>
             </div>
 
-            <!-- Mockup Card 3: Futuristic Vault Node & AI Orbit -->
+            <!-- Concept Card 3: Futuristic Vault Node & AI Orbit -->
             <div class="studio-card bg-slate-900/80 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between group hover:border-emerald-500/50">
                 <div class="relative overflow-hidden bg-slate-950 aspect-video">
                     <img src="/images/dakhl_concept3_vault.jpg" alt="Neptune Kinetic Vault Node Concept" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />

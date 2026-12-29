@@ -93,37 +93,41 @@
             </div>
         </div>
 
+        @php
+            $isTomanCurrency = is_toman_currency();
+            $baseUnitLabel = $isTomanCurrency ? 'تومان' : 'ریال';
+        @endphp
         <!-- Summary Cards -->
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <div class="today-panel text-center">
                 <span class="text-xs text-base-content/60 block">{{ __('مبلغ کل فاکتور') }}</span>
                 <span class="font-bold font-mono text-sm block">{{ number_format($summary['total_price']) }}</span>
-                <span class="text-[10px] text-base-content/50 font-mono">{{ number_format(floor($summary['total_price'] / 10)) }} ت</span>
+                @unless($isTomanCurrency)<span class="text-[10px] text-base-content/50 font-mono">{{ number_format(amount_in_toman($summary['total_price'])) }} ت</span>@endunless
             </div>
             <div class="today-panel text-center">
                 <span class="text-xs text-base-content/60 block">{{ __('پیش‌پرداخت نقدی') }}</span>
                 <span class="font-bold font-mono text-sm block">{{ number_format($summary['down_payment']) }}</span>
-                <span class="text-[10px] text-base-content/50 font-mono">{{ number_format(floor($summary['down_payment'] / 10)) }} ت</span>
+                @unless($isTomanCurrency)<span class="text-[10px] text-base-content/50 font-mono">{{ number_format(amount_in_toman($summary['down_payment'])) }} ت</span>@endunless
             </div>
             <div class="today-panel text-center">
                 <span class="text-xs text-base-content/60 block">{{ __('اصل تسهیلات') }}</span>
                 <span class="font-bold font-mono text-sm text-primary block">{{ number_format($summary['principal']) }}</span>
-                <span class="text-[10px] text-primary/70 font-mono">{{ number_format(floor($summary['principal'] / 10)) }} ت</span>
+                @unless($isTomanCurrency)<span class="text-[10px] text-primary/70 font-mono">{{ number_format(amount_in_toman($summary['principal'])) }} ت</span>@endunless
             </div>
             <div class="today-panel text-center">
                 <span class="text-xs text-base-content/60 block">{{ __('سود و کارمزد') }}</span>
                 <span class="font-bold font-mono text-sm text-secondary block">{{ number_format($summary['total_interest']) }}</span>
-                <span class="text-[10px] text-secondary/70 font-mono">{{ number_format(floor($summary['total_interest'] / 10)) }} ت</span>
+                @unless($isTomanCurrency)<span class="text-[10px] text-secondary/70 font-mono">{{ number_format(amount_in_toman($summary['total_interest'])) }} ت</span>@endunless
             </div>
             <div class="today-panel text-center">
                 <span class="text-xs text-base-content/60 block">{{ __('وصول شده') }}</span>
                 <span class="font-bold font-mono text-sm text-success block">{{ number_format($summary['total_paid']) }}</span>
-                <span class="text-[10px] text-success/70 font-mono">{{ number_format(floor($summary['total_paid'] / 10)) }} ت</span>
+                @unless($isTomanCurrency)<span class="text-[10px] text-success/70 font-mono">{{ number_format(amount_in_toman($summary['total_paid'])) }} ت</span>@endunless
             </div>
             <div class="today-panel text-center">
                 <span class="text-xs text-base-content/60 block">{{ __('مانده مطالبات') }}</span>
                 <span class="font-bold font-mono text-sm text-error block">{{ number_format($summary['remaining_balance']) }}</span>
-                <span class="text-[10px] text-error/70 font-mono">{{ number_format(floor($summary['remaining_balance'] / 10)) }} ت</span>
+                @unless($isTomanCurrency)<span class="text-[10px] text-error/70 font-mono">{{ number_format(amount_in_toman($summary['remaining_balance'])) }} ت</span>@endunless
             </div>
         </div>
 
@@ -140,7 +144,7 @@
                     </span>
                     @if($contract->totalCollateralsEstimatedValue() > 0)
                         <span class="badge badge-sm badge-ghost font-mono">
-                            ارزش کل وثایق امانت: {{ number_format(floor($contract->totalCollateralsEstimatedValue() / 10)) }} تومان
+                            ارزش کل وثایق امانت: {{ number_format(amount_in_toman($contract->totalCollateralsEstimatedValue())) }} تومان
                         </span>
                     @endif
                 </div>
@@ -212,7 +216,7 @@
                                         @if($col->cheque_amount)
                                             <div class="flex justify-between">
                                                 <span class="text-base-content/60">مبلغ چک:</span>
-                                                <span class="font-mono font-bold text-primary">{{ number_format(floor($col->cheque_amount / 10)) }} تومان</span>
+                                                <span class="font-mono font-bold text-primary">{{ number_format(amount_in_toman($col->cheque_amount)) }} تومان</span>
                                             </div>
                                         @endif
                                         @if($col->cheque_installment_number)
@@ -234,7 +238,7 @@
                                         @if($col->estimated_value)
                                             <div class="flex justify-between">
                                                 <span class="text-base-content/60">ارزش تقریبی روز:</span>
-                                                <span class="font-mono font-bold text-success">{{ number_format(floor($col->estimated_value / 10)) }} تومان</span>
+                                                <span class="font-mono font-bold text-success">{{ number_format(amount_in_toman($col->estimated_value)) }} تومان</span>
                                             </div>
                                         @endif
 
@@ -258,7 +262,7 @@
                                         @if($col->estimated_value)
                                             <div class="flex justify-between">
                                                 <span class="text-base-content/60">ارزش کارشناسی:</span>
-                                                <span class="font-mono font-bold text-success">{{ number_format(floor($col->estimated_value / 10)) }} تومان</span>
+                                                <span class="font-mono font-bold text-success">{{ number_format(amount_in_toman($col->estimated_value)) }} تومان</span>
                                             </div>
                                         @endif
 
@@ -286,7 +290,7 @@
                                         @if($col->estimated_value)
                                             <div class="flex justify-between">
                                                 <span class="text-base-content/60">ارزش کارشناسی:</span>
-                                                <span class="font-mono font-bold text-success">{{ number_format(floor($col->estimated_value / 10)) }} تومان</span>
+                                                <span class="font-mono font-bold text-success">{{ number_format(amount_in_toman($col->estimated_value)) }} تومان</span>
                                             </div>
                                         @endif
 
@@ -298,7 +302,7 @@
                                         @if($col->estimated_value)
                                             <div class="flex justify-between">
                                                 <span class="text-base-content/60">مبلغ تعهد:</span>
-                                                <span class="font-mono font-bold text-primary">{{ number_format(floor($col->estimated_value / 10)) }} تومان</span>
+                                                <span class="font-mono font-bold text-primary">{{ number_format(amount_in_toman($col->estimated_value)) }} تومان</span>
                                             </div>
                                         @endif
                                     @endif
@@ -372,10 +376,12 @@
                         <tr>
                             <th>{{ __('قسط') }}</th>
                             <th>{{ __('سررسید') }}</th>
-                            <th>{{ __('سهم اصل (ریال)') }}</th>
-                            <th>{{ __('سهم سود (ریال)') }}</th>
-                            <th>{{ __('مبلغ قسط (ریال)') }}</th>
+                            <th>{{ __('سهم اصل') }} ({{ $baseUnitLabel }})</th>
+                            <th>{{ __('سهم سود') }} ({{ $baseUnitLabel }})</th>
+                            <th>{{ __('مبلغ قسط') }} ({{ $baseUnitLabel }})</th>
+                            @unless($isTomanCurrency)
                             <th>{{ __('مبلغ قسط (تومان)') }}</th>
+                            @endunless
                             <th>{{ __('جریمه دیرکرد') }}</th>
                             <th>{{ __('پرداخت شده') }}</th>
                             <th>{{ __('وضعیت') }}</th>
@@ -390,7 +396,9 @@
                                 <td class="font-mono text-xs">{{ number_format($s->principal_portion) }}</td>
                                 <td class="font-mono text-xs text-primary">{{ number_format($s->interest_portion) }}</td>
                                 <td class="font-mono text-xs font-semibold">{{ number_format($s->amount) }}</td>
-                                <td class="font-mono text-xs text-success font-bold">{{ number_format(floor($s->amount / 10)) }} ت</td>
+                                @unless($isTomanCurrency)
+                                <td class="font-mono text-xs text-success font-bold">{{ number_format(amount_in_toman($s->amount)) }} ت</td>
+                                @endunless
                                 <td class="font-mono text-xs text-error">{{ number_format($s->late_fee_amount) }}</td>
                                 <td class="font-mono text-xs text-success">{{ number_format($s->paid_amount) }}</td>
                                 <td>

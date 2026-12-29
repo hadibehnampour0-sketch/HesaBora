@@ -89,7 +89,7 @@
                 <div>
                     <div class="text-xs text-base-content/60">{{ __('مجموع تسویه با کارتخوان') }}</div>
                     <div class="text-lg font-black text-base-content tabular-nums">
-                        {{ number_format($transactions->where('status', 'success')->sum('amount') / 10) }}
+                        {{ number_format(amount_in_toman($transactions->where('status', 'success')->sum('amount'))) }}
                         <span class="text-[10px] text-base-content/60">{{ __('تومان') }}</span>
                     </div>
                 </div>
@@ -252,7 +252,7 @@
                                         @endif
                                     </td>
                                     <td class="font-mono font-bold text-base-content">
-                                        {{ number_format($tx->amount / 10) }}
+                                        {{ number_format(amount_in_toman($tx->amount)) }}
                                     </td>
                                     <td class="font-mono text-primary font-bold">{{ $tx->rrn ?: ($tx->terminal_trace_no ?: '---') }}</td>
                                     <td class="font-mono text-base-content/70">{{ $tx->card_number_masked ?: '---' }}</td>

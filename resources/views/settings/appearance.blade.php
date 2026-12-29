@@ -106,7 +106,7 @@
                 <div class="badge badge-primary badge-sm font-bold text-white">زنده (Live)</div>
             </div>
 
-            <!-- Sandbox Mock Workspace -->
+            <!-- Sandbox Interactive Preview Workspace -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
                 <!-- Sample Metric KPI -->
                 <div class="p-4 rounded-2xl border border-base-300 bg-base-200/50 space-y-2">
@@ -132,8 +132,11 @@
                         <div class="flex justify-between"><span>بانک سامان:</span><span class="text-primary font-bold">۹۶۸,۰۰۰ بدهکار</span></div>
                         <div class="flex justify-between"><span>درآمد فروش:</span><span class="text-secondary font-bold">۹۶۸,۰۰۰ بستانکار</span></div>
                     </div>
-                    <button type="button" class="btn btn-primary btn-sm rounded-xl text-xs font-bold w-full shadow-sm">
-                        <span>✓</span> ثبت در دفاتر مالی
+                    <button type="button"
+                        x-data="{ previewSaved: false }"
+                        @click="previewSaved = true; setTimeout(() => previewSaved = false, 2000)"
+                        class="btn btn-primary btn-sm rounded-xl text-xs font-bold w-full shadow-sm">
+                        <span x-text="previewSaved ? '✓ پیش‌نمایش تایید شد' : '✓ ثبت در دفاتر مالی'"></span>
                     </button>
                 </div>
 
@@ -198,7 +201,7 @@
                                 <input type="radio" name="_theme_radio" value="flow" :checked="selectedTheme === 'flow'" @change="applyLiveTheme('flow')" class="radio radio-primary radio-sm">
                             </div>
 
-                            <!-- Visual Mock Preview -->
+                            <!-- Visual Theme Preview -->
                             <div class="h-36 bg-[#060911] rounded-2xl p-3 border border-slate-800 flex flex-col justify-between relative overflow-hidden">
                                 <div class="absolute -right-10 -top-10 w-24 h-24 bg-cyan-500/20 rounded-full blur-xl pointer-events-none"></div>
                                 <div class="flex items-center justify-between text-[10px] text-cyan-400">
@@ -238,7 +241,7 @@
                                 <input type="radio" name="_theme_radio" value="linear" :checked="selectedTheme === 'linear'" @change="applyLiveTheme('linear')" class="radio radio-primary radio-sm">
                             </div>
 
-                            <!-- Visual Mock Preview -->
+                            <!-- Visual Theme Preview -->
                             <div class="h-36 bg-[#0D1117] rounded-2xl p-3 border border-slate-800 flex flex-col justify-between font-mono">
                                 <div class="flex items-center justify-between text-[10px] text-slate-400">
                                     <span>LEDGER // TRIAL_BALANCE</span>
@@ -278,7 +281,7 @@
                                 <input type="radio" name="_theme_radio" value="stripe" :checked="selectedTheme === 'stripe'" @change="applyLiveTheme('stripe')" class="radio radio-primary radio-sm">
                             </div>
 
-                            <!-- Visual Mock Preview -->
+                            <!-- Visual Theme Preview -->
                             <div class="h-36 bg-gradient-to-tr from-indigo-950/60 via-purple-950/40 to-slate-950 rounded-2xl p-3 border border-white/10 flex flex-col justify-between relative backdrop-blur-md">
                                 <div class="flex items-center justify-between text-[10px]">
                                     <span class="text-violet-300 font-bold">✨ فاکتور رسمی و پوز</span>

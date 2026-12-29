@@ -36,7 +36,7 @@
 
         <div class="flex items-center gap-2">
             <span class="text-[10px] text-emerald-600 bg-emerald-500/10 dark:text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/20 hidden sm:inline">
-                {{ __('مبنای ارزش‌گذاری دلاری انبار (D-137)') }}
+                {{ __('مبنای ارزش‌گذاری ارزی انبار') }}
             </span>
             <a href="{{ route('market-intelligence.index') }}" class="link link-hover text-xs text-primary font-medium flex items-center gap-1">
                 <span>{{ __('تابلوی کامل بازار') }}</span>

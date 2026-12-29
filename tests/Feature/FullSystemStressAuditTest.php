@@ -439,8 +439,8 @@ class FullSystemStressAuditTest extends TestCase
                 if ($statusCode === 200 && str_contains($response->headers->get('Content-Type') ?? '', 'text/html')) {
                     $html = $response->getContent();
 
-                    // 1. Detect dead links: href="#" or href="" or href="javascript:void(0)"
-                    preg_match_all('/<a\s+[^>]*href=["\']([^"\']*)["\'][^>]*>(.*?)<\/a>/is', $html, $matches, PREG_SET_ORDER);
+                    // 1. Detect dead links: href="#" or href="" or href="javascript:void(0)" (skip Alpine :href / x-bind:href)
+                    preg_match_all('/<a\s+[^>]*\shref=["\']([^"\']*)["\'][^>]*>(.*?)<\/a>/is', $html, $matches, PREG_SET_ORDER);
                     foreach ($matches as $match) {
                         $href = trim($match[1]);
                         $linkText = strip_tags(trim($match[2]));
@@ -448,7 +448,7 @@ class FullSystemStressAuditTest extends TestCase
                         if ($href === '#' || $href === '' || str_starts_with($href, 'javascript:')) {
                             // Check if it has Alpine @click or x-on:click or alpine attributes
                             $fullAnchor = $match[0];
-                            if (!str_contains($fullAnchor, '@click') && !str_contains($fullAnchor, 'x-on:click') && !str_contains($fullAnchor, 'onclick')) {
+                            if (!str_contains($fullAnchor, '@click') && !str_contains($fullAnchor, 'x-on:click') && !str_contains($fullAnchor, 'onclick') && !str_contains($fullAnchor, ':href') && !str_contains($fullAnchor, 'x-bind:href')) {
                                 $deadLinksDetected[] = [
                                     'page' => $resolvedUri,
                                     'href' => $href,
@@ -459,7 +459,7 @@ class FullSystemStressAuditTest extends TestCase
                         }
                     }
 
-                    // 2. Detect unbound buttons: <button> with no type, no form, no alpine/onclick
+                    // 2. Detect unbound buttons: <button> with no type, no form, no alpine/onclick, and not a DaisyUI dropdown trigger
                     preg_match_all('/<button\s+([^>]*)>(.*?)<\/button>/is', $html, $btnMatches, PREG_SET_ORDER);
                     foreach ($btnMatches as $btnMatch) {
                         $attrs = $btnMatch[1];
@@ -471,7 +471,8 @@ class FullSystemStressAuditTest extends TestCase
                                      str_contains($attrs, 'x-on:click') ||
                                      str_contains($attrs, 'onclick') ||
                                      str_contains($attrs, 'form=') ||
-                                     str_contains($attrs, 'wire:click');
+                                     str_contains($attrs, 'wire:click') ||
+                                     (str_contains($attrs, 'role="button"') && str_contains($attrs, 'tabindex="0"'));
 
                         if (!$hasAction && !empty($btnText)) {
                             $unboundButtons[] = [

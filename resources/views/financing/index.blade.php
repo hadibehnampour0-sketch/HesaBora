@@ -23,12 +23,12 @@
 
             <div class="today-panel text-center">
                 <div class="text-xs text-base-content/60 font-semibold mb-1">{{ __('مجموع کل مطالبات اقساط') }}</div>
-                <div class="text-2xl font-bold font-mono text-secondary">{{ number_format($metrics['total_financing']) }} <span class="text-xs font-normal">ریال</span></div>
+                <div class="text-2xl font-bold font-mono text-secondary">{{ number_format($metrics['total_financing']) }} <span class="text-xs font-normal">{{ active_currency_label() }}</span></div>
             </div>
 
             <div class="today-panel text-center">
                 <div class="text-xs text-base-content/60 font-semibold mb-1">{{ __('مجموع اقساط وصول شده') }}</div>
-                <div class="text-2xl font-bold font-mono text-success">{{ number_format($metrics['total_collected']) }} <span class="text-xs font-normal">ریال</span></div>
+                <div class="text-2xl font-bold font-mono text-success">{{ number_format($metrics['total_collected']) }} <span class="text-xs font-normal">{{ active_currency_label() }}</span></div>
             </div>
 
             <div class="today-panel text-center">
@@ -47,8 +47,8 @@
                         <tr>
                             <th>{{ __('شماره قرارداد') }}</th>
                             <th>{{ __('مشتری') }}</th>
-                            <th>{{ __('اصل تسهیلات (ریال)') }}</th>
-                            <th>{{ __('سود و کارمزد (ریال)') }}</th>
+                            <th>{{ __('اصل تسهیلات') }} ({{ active_currency_label() }})</th>
+                            <th>{{ __('سود و کارمزد') }} ({{ active_currency_label() }})</th>
                             <th>{{ __('مبلغ کل قرارداد') }}</th>
                             <th>{{ __('تعداد اقساط') }}</th>
                             <th>{{ __('قسط ماهانه') }}</th>

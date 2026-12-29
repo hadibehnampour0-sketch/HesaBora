@@ -259,4 +259,39 @@ class PosTerminalIntegrationTest extends TestCase
         $otherTerminals = PosTerminal::where('company_id', $otherCompany->id)->get();
         $this->assertCount(0, $otherTerminals);
     }
+
+    public function test_currency_helpers_and_pos_index_handle_toman_and_rial(): void
+    {
+        config(['amir.currency' => 'ریال']);
+        $this->assertFalse(is_toman_currency());
+        $this->assertSame(10000.0, amount_in_toman(100000));
+        $this->assertSame(100000.0, amount_in_rial(100000));
+
+        config(['amir.currency' => 'تومان']);
+        $this->assertTrue(is_toman_currency());
+        $this->assertSame(100000.0, amount_in_toman(100000));
+        $this->assertSame(1000000.0, amount_in_rial(100000));
+
+        $terminal = PosTerminal::create([
+            'company_id' => $this->companyId,
+            'name' => 'پوز تست تومان',
+            'psp' => 'simulator',
+            'is_active' => true,
+        ]);
+
+        PosTransaction::create([
+            'company_id' => $this->companyId,
+            'pos_terminal_id' => $terminal->id,
+            'user_id' => $this->user->id,
+            'trace_number' => 'TRACE-TOMAN-1',
+            'amount' => 250000,
+            'status' => 'success',
+            'transaction_at' => now(),
+        ]);
+
+        $this->get(route('pc-pos.index'))
+            ->assertOk()
+            ->assertSee('250,000')
+            ->assertDontSee('25,000');
+    }
 }
