@@ -180,6 +180,7 @@ return [
     */
 
     'report_row_size' => (int) env('REPORT_ROW_SIZE', 25),
+    'update_server_url' => env('UPDATE_SERVER_URL', 'https://neptuneerp.ir'),
 
     'aliases' => Facade::defaultAliases()->merge([
         // 'Example' => App\Facades\Example::class,
