@@ -54,4 +54,21 @@ class MobileController extends Controller
 
         return $this->success($result);
     }
+
+    public function batchStocktake(Request $request, int $company): JsonResponse
+    {
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:200'],
+            'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('company_id', $company)],
+            'items.*.warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('company_id', $company)],
+            'items.*.counted_quantity' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $results = $this->mobileService->recordBatchStocktake($company, $validated['items']);
+
+        return $this->success([
+            'count' => count($results),
+            'items' => $results,
+        ]);
+    }
 }

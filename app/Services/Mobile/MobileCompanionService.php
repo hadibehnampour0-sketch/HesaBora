@@ -140,4 +140,27 @@ class MobileCompanionService
             ];
         });
     }
+
+    /**
+     * Atomically record multiple barcode stocktake counts in a single DB transaction.
+     *
+     * @param  array<int, array{product_id: int, warehouse_id: int, counted_quantity: float}>  $items
+     * @return array<int, array<string, mixed>>
+     */
+    public function recordBatchStocktake(int $companyId, array $items): array
+    {
+        return DB::transaction(function () use ($companyId, $items) {
+            $results = [];
+            foreach ($items as $item) {
+                $results[] = $this->recordStocktake(
+                    $companyId,
+                    (int) $item['product_id'],
+                    (int) $item['warehouse_id'],
+                    (float) $item['counted_quantity']
+                );
+            }
+
+            return $results;
+        });
+    }
 }
