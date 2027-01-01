@@ -96,7 +96,7 @@ data class ProductDto(
     val barcode: String? = null,
     val name: String,
     @SerializedName("selling_price") val sellingPrice: Double = 0.0,
-    val quantity: Double = 0.0,
+    @SerializedName(value = "quantity", alternate = ["total_quantity"]) val quantity: Double = 0.0,
     @SerializedName("quantity_warning") val quantityWarning: Double = 0.0
 )
 

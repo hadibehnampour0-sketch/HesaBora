@@ -9,6 +9,7 @@ use App\Services\LicenseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\PermissionRegistrar;
 
 class AuthController extends Controller
 {
@@ -32,8 +33,8 @@ class AuthController extends Controller
             return $this->error(__('Invalid credentials.'), [], 401);
         }
 
-        $abilities = $user->getAllPermissions()->pluck('name')->values()->all();
-        if (empty($abilities)) {
+        $abilities = $this->resolveScopedPermissions($user);
+        if (empty($abilities) && $user->isSuperAdmin()) {
             $abilities = ['*'];
         }
         $tokenName = $validated['device_name'] ?? 'neptune-mobile-api';
@@ -55,8 +56,10 @@ class AuthController extends Controller
     {
         $user = $request->user();
         $allModules = array_keys($licenseService->getAllModules());
+        $companyModels = $user->companies()->get();
+        $activeCompanyId = (int) (config('active-company-id') ?: ($companyModels->first()?->id ?? 0));
 
-        $companies = $user->companies()->get()->map(function ($company) use ($licenseService, $allModules) {
+        $companies = $companyModels->map(function ($company) use ($licenseService, $allModules) {
             $license = $licenseService->getActiveLicense($company->id);
             $enabledModules = array_values(array_filter(
                 $allModules,
@@ -75,6 +78,8 @@ class AuthController extends Controller
             ];
         })->values();
 
+        [$roles, $permissions] = $this->resolveCompanyRolesAndPermissions($user, $activeCompanyId);
+
         return $this->success([
             'user' => [
                 'id' => $user->id,
@@ -83,8 +88,8 @@ class AuthController extends Controller
                 'username' => $user->username ?? null,
                 'ui_mode' => $user->ui_mode ?? 'standard',
             ],
-            'roles' => $user->getRoleNames()->values(),
-            'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+            'roles' => $roles,
+            'permissions' => $permissions,
             'companies' => $companies,
         ]);
     }
@@ -94,5 +99,65 @@ class AuthController extends Controller
         $request->user()?->currentAccessToken()?->delete();
 
         return $this->success(['logged_out' => true]);
+    }
+
+    /**
+     * Collect union of the user's Spatie permissions across all assigned companies
+     * (never minting a blind '*' wildcard for non-Super-Admin users when active-company-id is unset).
+     */
+    private function resolveScopedPermissions(User $user): array
+    {
+        $registrar = app(PermissionRegistrar::class);
+        $companyIds = $user->companies()->pluck('companies.id')->all();
+        $activeCompanyId = config('active-company-id');
+        if ($activeCompanyId && ! in_array((int) $activeCompanyId, $companyIds, true)) {
+            $companyIds[] = (int) $activeCompanyId;
+        }
+
+        $permissions = [];
+        try {
+            if (empty($companyIds)) {
+                return $user->getAllPermissions()->pluck('name')->values()->all();
+            }
+
+            foreach ($companyIds as $companyId) {
+                $registrar->setPermissionsTeamId((int) $companyId);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+                foreach ($user->getAllPermissions()->pluck('name')->all() as $name) {
+                    $permissions[$name] = true;
+                }
+            }
+
+            // Also include global sentinel permissions (company_id = 0) if any
+            $registrar->setPermissionsTeamId(0);
+            $user->unsetRelation('roles')->unsetRelation('permissions');
+            foreach ($user->getAllPermissions()->pluck('name')->all() as $name) {
+                $permissions[$name] = true;
+            }
+        } finally {
+            $registrar->setPermissionsTeamId(null);
+            $user->unsetRelation('roles')->unsetRelation('permissions');
+        }
+
+        return array_keys($permissions);
+    }
+
+    private function resolveCompanyRolesAndPermissions(User $user, int $companyId): array
+    {
+        $registrar = app(PermissionRegistrar::class);
+        try {
+            if ($companyId > 0) {
+                $registrar->setPermissionsTeamId($companyId);
+            }
+            $user->unsetRelation('roles')->unsetRelation('permissions');
+
+            return [
+                $user->getRoleNames()->values()->all(),
+                $user->getAllPermissions()->pluck('name')->values()->all(),
+            ];
+        } finally {
+            $registrar->setPermissionsTeamId(null);
+            $user->unsetRelation('roles')->unsetRelation('permissions');
+        }
     }
 }
